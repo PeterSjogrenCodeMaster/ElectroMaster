@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kretskommando</title>
+<meta name="claude:search" content="Ett pedagogiskt spel där man bygger elektriska kretsar på en holografisk kretspanel ombord på ett rymdskepp. Man drar ledningar och placerar energiceller, glödlampor, lysdioder, motstånd, fläktar, summer, lasertorn, säkringar, elektromagneter, reedkontakter, generatorer, permanentmagneter och kompasser, seriekopplar och parallellkopplar, och kan kapa kretsen med en plasmakniv. Mörk rymdmiljö med neonglöd, uppdrag med ledtrådar, strömflöde och magnetfältslinjer. Liknar en kretssimulator eller elektronikbyggsats för 11–12-åringar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050814;--ink:#e8f2ff;--mute:#a7bcdc;--cy:#5fe3ff;--red:#ff4d6d;--gold:#ffd36b;--grn:#3dffb0;--card:rgba(9,17,40,.9);--edge:rgba(95,227,255,.22)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Exo 2",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.btn{border:1px solid var(--cy);background:rgba(95,227,255,.1);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.btn:hover{background:rgba(95,227,255,.2)}
+.btn.pri{background:var(--cy);color:#04101f}
+.btn:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div id="app">
+<style>
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;align-items:center;gap:10px 18px;padding:10px 16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;margin-right:auto}
+.logo svg{width:46px;height:46px;flex:none;filter:drop-shadow(0 0 8px rgba(95,227,255,.5))}
+h1{font:800 clamp(22px,2.6vw,32px)/1.05 Orbitron,"Exo 2",sans-serif;margin:0;color:#fff;text-shadow:0 0 18px rgba(95,227,255,.45)}
+.sub{font-size:14px;color:var(--mute)}
+.seg{display:flex;background:rgba(10,20,48,.9);border:1px solid var(--edge);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:9px;cursor:pointer;font-weight:700;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--cy);color:#04101f}
+.tg{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--edge);background:rgba(10,20,48,.85);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:14px;min-height:42px;display:flex;align-items:center;gap:7px;color:var(--mute)}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:#2b3c5e}
+.chip[aria-pressed=true]{border-color:var(--cy);color:#fff}
+.chip[aria-pressed=true]::before{background:var(--cy);box-shadow:0 0 8px var(--cy)}
+</style>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#0b1636" stroke="#5fe3ff" stroke-width="2.5"/><ellipse cx="24" cy="24" rx="21" ry="7" fill="none" stroke="#5fe3ff" stroke-opacity=".5" stroke-width="1.5" transform="rotate(-25 24 24)"/><path d="M27 8 15 27h8l-3 13 13-20h-8z" fill="#ffd36b"/></svg>
+    <div><h1>Kretskommando</h1><div class="sub">Ingenjörsakademin ombord på stjärnkryssaren Nova</div></div>
+  </div>
+  <div class="seg" role="group" aria-label="Spelläge"><button id="mMis" aria-pressed="true">Uppdrag</button><button id="mFree" aria-pressed="false">Fritt bygge</button></div>
+  <div class="tg"><button class="chip" id="tFlow" aria-pressed="true">Strömflöde</button><button class="chip" id="tField" aria-pressed="false">Magnetfält</button><button class="chip" id="tVal" aria-pressed="false">Mätvärden</button><button class="chip" id="tSnd" aria-pressed="true">Ljud</button></div>
+</header>
+<style>
+main{display:grid;grid-template-columns:214px minmax(0,1fr) 340px;gap:12px;padding:0 12px 12px;min-height:0}
+#tools{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:10px;overflow-y:auto}
+#tools h2{font-size:14px;font-weight:600;color:var(--mute);margin:4px 2px 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.tb{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px 6px;border-radius:10px;background:rgba(14,26,56,.85);border:1px solid rgba(95,227,255,.14);color:var(--mute);font-size:13px;line-height:1.2;cursor:pointer;min-height:66px}
+.tb canvas{width:44px;height:44px}
+.tb:hover{border-color:rgba(95,227,255,.45);color:#fff}
+.tb[aria-pressed=true]{border-color:var(--cy);background:rgba(95,227,255,.16);color:#fff;box-shadow:inset 0 0 14px rgba(95,227,255,.3)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.tbar,.acts{display:flex;gap:6px;flex-wrap:wrap}
+.tb.h{flex-direction:row;min-height:46px;padding:4px 12px 4px 6px;gap:6px;font-size:14px;font-weight:600}
+.tb.h canvas{width:32px;height:32px}
+.acts .btn{min-height:46px;padding:6px 12px;font-size:14px}
+#stage{display:flex;flex-direction:column;gap:10px;min-height:0}
+#wrap{flex:1;min-height:0;position:relative}
+#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;display:block}
+#warn{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(80,8,24,.9);border:2px solid var(--red);color:#fff;font-weight:700;padding:8px 18px;border-radius:10px;animation:blink .7s steps(2) infinite;pointer-events:none;white-space:nowrap}
+@keyframes blink{50%{border-color:#ffb3c0;box-shadow:0 0 20px rgba(255,77,109,.6)}}
+#win{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+#win strong{font:800 clamp(28px,4.6vw,52px)/1.05 Orbitron,"Exo 2",sans-serif;color:#fff;text-shadow:0 0 24px var(--cy),0 0 4px #fff}
+#win span{font-size:20px;color:var(--gold);margin-top:8px}
+#win.show{animation:pop 2.6s ease-out both}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.05)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#nova{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 14px;min-height:66px}
+.eye{width:36px;height:36px;border-radius:50%;flex:none;background:radial-gradient(circle,#fff 0 12%,var(--cy) 24%,rgba(95,227,255,.2) 58%,transparent 70%);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.84);opacity:.75}}
+#nova p{margin:0;font-size:16px}
+#nova b{color:var(--cy);font-family:Orbitron,sans-serif;font-size:14px;margin-right:6px}
+#nova.warn{border-color:var(--red)}
+#nova.warn .eye{background:radial-gradient(circle,#fff 0 12%,var(--red) 24%,rgba(255,77,109,.2) 58%,transparent 70%)}
+#nova.warn b{color:var(--red)}
+#side{overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.card h2{font:600 22px/1.1 Orbitron,"Exo 2",sans-serif;margin:4px 0 10px;color:#fff}
+.card p{margin:0 0 10px}
+.mh{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}
+.mh b{color:var(--gold);font-weight:600}
+.steps{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:flex-start;background:rgba(95,227,255,.06);border-radius:8px;padding:8px 10px;font-weight:600}
+.steps li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:2px solid var(--mute)}
+.steps li.ok{color:var(--grn)}
+.steps li.ok::before{border-color:var(--grn);background:var(--grn);box-shadow:0 0 10px var(--grn)}
+#mhints{margin:0 0 10px;padding-left:20px;color:var(--gold)}
+#mhints li{margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#mdone{margin-top:12px;border-top:1px solid var(--edge);padding-top:12px}
+#mdone h3{font:600 18px Orbitron,sans-serif;color:var(--grn);margin:0 0 6px}
+.mlist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}
+.mlist button{min-height:40px;border-radius:8px;border:1px solid var(--edge);background:rgba(14,26,56,.85);cursor:pointer;font-weight:700;font-size:14px}
+.mlist button.d{border-color:var(--gold);color:var(--gold);background:rgba(255,211,107,.1)}
+.mlist button[aria-current=true]{background:var(--cy);color:#04101f;border-color:var(--cy)}
+.small{font-size:14px;color:var(--mute)}
+.ihead{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.ihead canvas{width:64px;height:64px;flex:none;background:rgba(95,227,255,.06);border-radius:10px}
+.ihead h2{margin:0;font-size:18px}
+#iread{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+#iread div{background:rgba(95,227,255,.07);border-radius:8px;padding:6px 10px}
+#iread div:last-child:nth-child(odd){grid-column:1/-1}
+#iread dt{font-size:13px;color:var(--mute)}
+#iread dd{margin:0;font-weight:700;font-size:17px}
+.opts{display:flex;gap:5px;flex-wrap:wrap;width:100%}
+.o{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--edge);background:rgba(14,26,56,.85);cursor:pointer;font-weight:600;font-size:14px}
+.o[aria-pressed=true]{border-color:var(--cy);background:rgba(95,227,255,.2);color:#fff}
+.o.sw::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:5px;box-shadow:0 0 6px var(--c)}
+#ictrl{display:flex;flex-wrap:wrap;gap:6px}
+details.card summary{cursor:pointer;font:600 17px Orbitron,sans-serif;color:#fff;min-height:28px}
+details.card ul{padding-left:20px;margin:10px 0 0}
+details.card li{margin-bottom:6px}
+@media (max-width:1180px){main{grid-template-columns:200px minmax(0,1fr) 300px}}
+@media (max-width:1020px){
+ body{overflow:auto}#app{height:auto;min-height:100%}
+ main{grid-template-columns:minmax(0,1fr)}
+ #tools{display:flex;gap:6px;overflow-x:auto;padding:8px}
+ #tools h2{display:none}#tools .grp,#tools .grid{display:contents}
+ .tb{flex:none;width:84px}.tb.h{width:auto}
+ #wrap{flex:none;width:100%;aspect-ratio:1040/720}
+ #side{overflow:visible}
+}
+</style>
+<main>
+  <aside id="tools" aria-label="Verktyg och komponenter">
+    <div class="grp"><h2>Komponenter</h2><div class="grid" id="g1"></div></div>
+    <div class="grp"><h2>Magnetism</h2><div class="grid" id="g2"></div></div>
+  </aside>
+  <section id="stage" aria-label="Kretspanel">
+    <div class="bar"><div class="tbar" id="g0" aria-label="Verktyg"></div><div class="acts"><button class="btn" id="bUndo" title="Ångra (Ctrl+Z)">Ångra</button><button class="btn" id="bFix" title="Laga allt som är trasigt eller kapat">Laga allt</button><button class="btn" id="bClr" title="Töm hela panelen">Rensa</button></div></div>
+    <div id="wrap"><canvas id="cv" aria-label="Kretspanel där du bygger kretsar"></canvas><div id="warn" hidden>Kortslutning! Bryt kretsen</div><div id="win" hidden><strong>Uppdrag slutfört</strong><span id="wsub"></span></div></div>
+    <div id="nova" aria-live="polite"><div class="eye"></div><p><b>NOVA</b><span id="ntxt"></span></p></div>
+  </section>
+  <aside id="side">
+    <section class="card" id="mcard">
+      <div class="mh"><span id="mnum">Uppdrag 1 av 13</span><b id="rank">Rang: Kadett</b></div>
+      <h2 id="mtitle">Nödbelysningen</h2>
+      <p id="mbrief"></p>
+      <ul class="steps" id="msteps"></ul>
+      <ol id="mhints"></ol>
+      <div class="row"><button class="btn" id="hintBtn">Ledtråd</button><button class="btn" id="resetBtn">Börja om</button></div>
+      <div id="mdone" hidden><h3>Vad hände?</h3><p id="mexp"></p><button class="btn pri" id="nextBtn">Nästa uppdrag</button></div>
+      <div class="mlist" id="mlist" aria-label="Alla uppdrag"></div>
+    </section>
+    <section class="card" id="fcard" hidden>
+      <h2>Fritt bygge</h2>
+      <p>Här bestämmer du. Panelen startar med fyra exempelkretsar: slå på lasertornets brytare, dra magneten mot reedkontakten, slå av elektromagneten och titta på kompassen – eller kapa allt med plasmakniven.</p>
+      <p class="small">Exempelkretsar – bygg om fritt. Det du bygger sparas i den här webbläsaren.</p>
+      <button class="btn" id="demoBtn">Återställ exemplen</button>
+    </section>
+    <section class="card" id="icard">
+      <div class="ihead"><canvas id="iicon" width="128" height="128"></canvas><h2 id="iname">Ingen komponent vald</h2></div>
+      <p id="idesc" class="small"></p>
+      <dl id="iread"></dl>
+      <div id="ictrl"></div>
+    </section>
+    <details class="card" id="help">
+      <summary>Så bygger du</summary>
+      <ul>
+        <li><b>Placera:</b> välj en komponent och klicka mellan två punkter på panelen.</li>
+        <li><b>Ledning:</b> dra från punkt till punkt. Klicka på en ledning för att ta bort den.</li>
+        <li><b>Peka:</b> klicka på strömbrytare och generatorer, dra magneter och kompasser, klicka på en komponent för att mäta den.</li>
+        <li><b>Vänd plus och minus:</b> klicka igen med samma komponent, tryck R eller knappen Vänd.</li>
+        <li><b>Plasmakniv:</b> dra ett snitt över ledningar. <b>Laga</b> reparerar det som är kapat eller trasigt.</li>
+        <li>De lysande prickarna visar strömmens väg, från plus till minus. Orange ledning betyder farligt stor ström.</li>
+        <li>Tangenter: Ctrl+Z ångrar, Delete tar bort, Esc väljer Peka.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+</div>
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const S=80,M=40,COLS=12,ROWS=8,W=COLS*S+2*M,H=ROWS*S+2*M,PI=Math.PI,TAU=PI*2;
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let scale=.5,dpr=1,T=0,bg=null,ROT=0,last=performance.now(),infoT=0,lastPew=0,winT=0,hintN=0;
+const els=new Map();let loose=[];
+let tool='hand',sel=null,mode='mis',mi=0,ms={},done={},sandStr=null,misStr=null,undo=[],saveT=0;
+const opt={flow:true,field:false,vals:false,snd:true};
+let parts=[],bolts=[],trail=[],warp=0,short=false,shortSaid=false,beepT=0,cutMsg=0,cutInfo=null,srcs=[];
+const seen={},tipSeen={};
+const ptr={x:-99,y:-99,in:false,down:false,sx:0,sy:0};
+let act=null;
+
+const LEDC=[{n:'röd',vf:1.9,col:'#ff3b55',dk:'#4a121c'},{n:'gul',vf:2.0,col:'#ffd23b',dk:'#4a3c10'},{n:'grön',vf:2.1,col:'#3dff7a',dk:'#11401f'},{n:'blå',vf:2.9,col:'#3b8cff',dk:'#132450'}];
+const RV=[10,100,1000],BAND={10:['#7a4a22','#151515','#151515'],100:['#7a4a22','#151515','#7a4a22'],1000:['#7a4a22','#151515','#d62f2f']};
+const DEF={
+ wire:{n:'Ledning',b:'ledningen',d:'En koppartråd som strömmen kan flyta genom nästan helt utan motstånd.'},
+ battery:{n:'Energicell 4,5 V',b:'energicellen',pol:1,d:'Ger elektronerna en knuff. Strömmen går ut från plus (+), genom kretsen och tillbaka in i minus (−). Seriekopplade celler lägger ihop sina spänningar.'},
+ lamp:{n:'Glödlampa',b:'glödlampan',d:'Strömmen värmer en tunn tråd så att den glöder. Lampan är gjord för 4,5 V – får den mycket mer än så smälter tråden.'},
+ led:{n:'Lysdiod',b:'lysdioden',pol:1,d:'En LED släpper bara igenom ström åt ett håll: från plus (+) till minus. Den har nästan inget eget motstånd, så den behöver ett motstånd i serie – annars brinner den upp.'},
+ resistor:{n:'Motstånd',b:'motståndet',d:'Bromsar strömmen. Ju fler ohm (Ω), desto mindre ström. Färgringarna visar värdet. Blir varmt om för mycket ström går igenom.'},
+ switch:{n:'Strömbrytare',b:'strömbrytaren',d:'Öppnar och sluter kretsen – precis som lysknappen hemma. Klicka på den med Peka för att slå på och av.'},
+ fan:{n:'Fläkt',b:'fläkten',pol:1,d:'En elmotor. Inuti knuffar elektromagneter mot permanentmagneter så att axeln snurrar. Vänd strömmen så snurrar den åt andra hållet.'},
+ buzzer:{n:'Summer',b:'summern',d:'Strömmen får en tunn platta att vibrera hundratals gånger per sekund. Vibrationerna hörs som ljud.'},
+ laser:{n:'Lasertorn',b:'lasertornet',pol:1,d:'Ett försvarstorn som behöver minst 8 V för att ladda sina skott och klarar högst 16 V. Vänd det för att sikta åt andra hållet.'},
+ fuse:{n:'Säkring 1,5 A',b:'säkringen',d:'En tunn tråd som smälter med flit om strömmen blir större än 1,5 A. Den offrar sig för att skydda resten av kretsen.'},
+ coil:{n:'Elektromagnet',b:'elektromagneten',pol:1,d:'Koppartråd lindad runt en järnkärna. När ström går igenom blir den en magnet med nordpol (N) och sydpol (S). Vänd strömmen så byter polerna plats. Ingen ström – ingen magnet!'},
+ reed:{n:'Reedkontakt',b:'reedkontakten',d:'Två tunna metalltungor i ett glasrör. Ett magnetfält gör dem magnetiska så att de dras ihop och sluter kretsen. Sådana finns i dörrlarm!'},
+ gen:{n:'Generator',b:'generatorn',pol:1,d:'När du vevar snurrar en magnet inuti en spole. Det föränderliga magnetfältet knuffar elektronerna – det kallas induktion. Ger upp till 6 V.'},
+ magnet:{n:'Permanentmagnet',b:'magneten',lo:1,d:'Alltid magnetisk. Röd ände är nordpol (N), blå är sydpol (S). Olika poler drar till sig varandra, lika poler stöter bort. Dra för att flytta, klicka för att vrida.'},
+ compass:{n:'Kompass',b:'kompassen',lo:1,d:'Nålens röda spets pekar åt samma håll som magnetfältet. Utan magneter i närheten pekar den mot norr – uppåt på panelen.'}
+};
+const TOOLS=[
+ ['hand','Peka',0,'Peka – klicka på brytare, dra magneter, mät komponenter'],['wire','Ledning',0,'Ledning – dra från punkt till punkt'],['cut','Plasmakniv',0,'Plasmakniv – dra ett snitt för att kapa'],['repair','Laga',0,'Laga – klicka på något trasigt'],['erase','Sudda',0,'Sudda – ta bort det du klickar på'],
+ ['battery','Energicell',1,'Energicell 4,5 V'],['lamp','Glödlampa',1,'Glödlampa'],['led','Lysdiod',1,'Lysdiod (LED)'],['resistor','Motstånd',1,'Motstånd'],['switch','Brytare',1,'Strömbrytare'],['fan','Fläkt',1,'Fläkt (elmotor)'],['buzzer','Summer',1,'Summer'],['laser','Lasertorn',1,'Lasertorn – behöver 8 V'],['fuse','Säkring',1,'Säkring 1,5 A'],
+ ['coil','Elmagnet',2,'Elektromagnet'],['reed','Reedkontakt',2,'Reedkontakt – sluts av magnetfält'],['gen','Generator',2,'Generator – veva fram ström'],['magnet','Magnet',2,'Permanentmagnet'],['compass','Kompass',2,'Kompass']
+];
+const TIPS={
+ wire:'Dra från punkt till punkt för att lägga ledning. Klicka på en ledning för att ta bort den.',
+ cut:'Plasmakniven är laddad! Dra ett snitt tvärs över en ledning eller komponent för att kapa den.',
+ repair:'Klicka på något kapat eller trasigt för att laga det.',
+ erase:'Klicka eller dra över det du vill ta bort.',
+ battery:'Klicka mellan två punkter för att placera energicellen. Klicka igen på samma ställe för att vända plus och minus.',
+ led:'Lysdioden har ett plus-ben. Klicka igen på samma ställe för att vända den.',
+ coil:'Elektromagneten blir bara magnetisk när det går ström genom den.',
+ reed:'Reedkontakten sluter kretsen när ett magnetfält kommer nära.',
+ gen:'Placera generatorn i kretsen och klicka sedan på den med Peka för att veva.',
+ magnet:'Klicka var som helst på panelen för att lägga ut en magnet. Dra den sedan med Peka.',
+ compass:'Lägg kompassen nära något magnetiskt och se nålen vrida sig.',
+ laser:'Lasertornet behöver minst 8 V. En energicell ger 4,5 V …'
+};
+
+/* ---------- element helpers ---------- */
+let uid=0;
+function mk(type,o,i,j,x={}){
+ const e={id:++uid,type,o,i,j,key:o+':'+i+':'+j,f:!!x.f,br:x.br||null,I:0,V:0,heat:0,ph:0,b:0,act:false};
+ if(type==='resistor')e.r=x.r||100;
+ if(type==='led'){e.c=x.c||0;e.on2=false}
+ if(type==='switch')e.on=!!x.on;
+ if(type==='reed')e.on=false;
+ if(type==='gen'){e.spin=0;e.go=false;e.rot=0}
+ if(type==='fan'){e.w=0;e.ang=0}
+ if(type==='laser'){e.cd=0;e.rc=0}
+ return e;
+}
+function put(t,o,i,j,x){const e=mk(t,o,i,j,x);els.set(e.key,e);return e}
+function okEdge(o,i,j){return o==='h'?(i>=0&&i<COLS&&j>=0&&j<=ROWS):(i>=0&&i<=COLS&&j>=0&&j<ROWS)}
+function ends(e){const A=[e.i,e.j],B=e.o==='h'?[e.i+1,e.j]:[e.i,e.j+1];return e.f?[B,A]:[A,B]}
+const nk=p=>p[0]+','+p[1],wx=i=>M+i*S,wy=j=>M+j*S;
+function midW(e){return e.o==='h'?{x:wx(e.i+.5),y:wy(e.j)}:{x:wx(e.i),y:wy(e.j+.5)}}
+function midG(e){return e.o==='h'?{x:e.i+.5,y:e.j}:{x:e.i,y:e.j+.5}}
+function angW(e){const [A,B]=ends(e);return Math.atan2(B[1]-A[1],B[0]-A[0])}
+function ad(a,b){let d=(a-b)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return d}
+const fmtN=(v,d)=>v.toFixed(d).replace('.',',');
+const fmtV=v=>{v=Math.abs(v);return (v<.005?'0':fmtN(v,v<10?1:0))+' V'};
+const fmtI=i=>{i=Math.abs(i);return i<1e-4?'0 mA':i<1?Math.round(i*1000)+' mA':fmtN(i,2)+' A'};
+const litLamp=l=>!l.br&&l.b>.05;
+
+/* ---------- circuit solver (nodal analysis) ---------- */
+function model(e){
+ if(e.br)return null;
+ switch(e.type){
+  case 'wire':return{G:100,E:0};
+  case 'battery':return{G:2,E:4.5};
+  case 'gen':return{G:.5,E:6*e.spin};
+  case 'lamp':return{G:1/15,E:0};
+  case 'led':return e.on2?{G:1/8,E:LEDC[e.c].vf}:{G:1e-8,E:0};
+  case 'resistor':return{G:1/e.r,E:0};
+  case 'switch':case 'reed':return e.on?{G:100,E:0}:null;
+  case 'coil':return{G:1/8,E:0};
+  case 'fan':return{G:.1,E:0};
+  case 'buzzer':return{G:1/60,E:0};
+  case 'laser':return{G:1/24,E:0};
+  case 'fuse':return{G:10,E:0};
+ }
+ return null;
+}
+function gauss(A,b,n){
+ for(let c=0;c<n;c++){
+  let p=c,mx=Math.abs(A[c*n+c]);
+  for(let r=c+1;r<n;r++){const v=Math.abs(A[r*n+c]);if(v>mx){mx=v;p=r}}
+  if(mx<1e-15)continue;
+  if(p!==c){for(let k=c;k<n;k++){const t=A[c*n+k];A[c*n+k]=A[p*n+k];A[p*n+k]=t}const t=b[c];b[c]=b[p];b[p]=t}
+  const d=A[c*n+c];
+  for(let r=c+1;r<n;r++){const f=A[r*n+c]/d;if(f===0)continue;for(let k=c;k<n;k++)A[r*n+k]-=f*A[c*n+k];b[r]-=f*b[c]}
+ }
+ const x=new Float64Array(n);
+ for(let r=n-1;r>=0;r--){let s=b[r];for(let k=r+1;k<n;k++)s-=A[r*n+k]*x[k];const d=A[r*n+r];x[r]=Math.abs(d)<1e-15?0:s/d}
+ return x;
+}
+function solve(){
+ const idx=new Map();let n=0;const br=[],op=[];
+ for(const e of els.values()){
+  const [A,B]=ends(e);e._ka=nk(A);e._kb=nk(B);
+  if(model(e)){br.push(e);for(const k of [e._ka,e._kb])if(!idx.has(k))idx.set(k,n++)}else{e.I=0;op.push(e)}
+ }
+ const leds=br.filter(e=>e.type==='led');
+ let V=new Float64Array(n);
+ for(let it=0;it<20;it++){
+  const Y=new Float64Array(n*n),J=new Float64Array(n);
+  for(let k=0;k<n;k++)Y[k*n+k]=1e-9;
+  for(const e of br){const m=model(e),a=idx.get(e._ka),b=idx.get(e._kb),G=m.G;
+   Y[a*n+a]+=G;Y[b*n+b]+=G;Y[a*n+b]-=G;Y[b*n+a]-=G;J[a]+=G*m.E;J[b]-=G*m.E}
+  V=gauss(Y,J,n);
+  let ch=false;
+  for(const l of leds){const vd=V[idx.get(l._ka)]-V[idx.get(l._kb)],vf=LEDC[l.c].vf;
+   if(l.on2){if(vd<vf-1e-9){l.on2=false;ch=true}}else if(vd>vf+1e-9){l.on2=true;ch=true}}
+  if(!ch)break;
+ }
+ for(const e of br){const m=model(e),v=V[idx.get(e._ka)]-V[idx.get(e._kb)];e.V=v;e.I=m.G*(v-m.E)}
+ for(const e of op){const a=idx.get(e._ka),b=idx.get(e._kb);e.V=(a!==undefined&&b!==undefined)?V[a]-V[b]:0}
+}
+
+/* ---------- magnetism ---------- */
+function buildSrc(){
+ srcs=[];
+ for(const o of loose)if(o.type==='magnet')srcs.push({x:o.x,y:o.y,mx:Math.cos(o.a),my:Math.sin(o.a),k:1});
+ for(const e of els.values())if(e.type==='coil'&&!e.br&&Math.abs(e.I)>.005){
+  const [A,B]=ends(e),s=2.2*Math.max(-3,Math.min(3,e.I)),g=midG(e);
+  srcs.push({x:g.x,y:g.y,mx:(B[0]-A[0])*s,my:(B[1]-A[1])*s,k:2});
+ }
+}
+function field(x,y,mode){
+ let bx=0,by=0;
+ for(const s of srcs){
+  if(mode&&s.k!==mode)continue;
+  let rx=x-s.x,ry=y-s.y,r=Math.hypot(rx,ry);
+  if(r<.45){if(r<1e-6){rx=0;ry=-1;r=1}rx*=.45/r;ry*=.45/r;r=.45}
+  const ux=rx/r,uy=ry/r,md=s.mx*ux+s.my*uy,r3=r*r*r;
+  bx+=(3*md*ux-s.mx)/r3;by+=(3*md*uy-s.my)/r3;
+ }
+ return{x:bx,y:by};
+}
+const fmag=(e,mode)=>{const g=midG(e),B=field(g.x,g.y,mode);return Math.hypot(B.x,B.y)};
+
+/* ---------- sound ---------- */
+let AC=null,MG=null,bzO=null,bzG=null,NB=null;
+function ensureAudio(){
+ if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=opt.snd?.6:0;MG.connect(AC.destination);
+  bzO=AC.createOscillator();bzO.type='square';bzO.frequency.value=520;
+  const lfo=AC.createOscillator();lfo.frequency.value=8;const lg=AC.createGain();lg.gain.value=80;lfo.connect(lg);lg.connect(bzO.frequency);
+  bzG=AC.createGain();bzG.gain.value=0;bzO.connect(bzG);bzG.connect(MG);bzO.start();lfo.start();
+  NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ }catch(err){AC=null}
+}
+function tone(f,d,type,v,f2){if(!AC||!opt.snd)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MG);o.start(t);o.stop(t+d+.03)}
+function noise(d,v,fq){if(!AC||!opt.snd)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='bandpass';f.frequency.value=fq;f.Q.value=.8;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(MG);s.start(t);s.stop(t+d)}
+const sfx={
+ place:()=>tone(620,.09,'triangle',.16,990),
+ click:()=>tone(1300,.04,'square',.06),
+ cut:()=>{noise(.3,.4,3200);tone(1900,.22,'sawtooth',.07,160)},
+ pop:()=>{noise(.4,.55,800);tone(240,.35,'sine',.3,40)},
+ pew:()=>tone(1600,.17,'sawtooth',.07,170),
+ win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.4,'triangle',.16),i*110)),
+ fix:()=>{tone(520,.08,'sine',.15,820);setTimeout(()=>tone(820,.12,'sine',.15,1250),80)},
+ beep:()=>tone(880,.14,'square',.06),
+ erase:()=>tone(330,.1,'triangle',.13,140)
+};
+function audioUpd(){
+ if(!AC)return;let v=0;
+ for(const e of els.values())if(e.type==='buzzer'&&e.act)v=Math.max(v,Math.abs(e.V));
+ const t=AC.currentTime;bzG.gain.setTargetAtTime(v&&opt.snd?Math.min(.06,.02+v*.004):0,t,.02);
+ if(v)bzO.frequency.setTargetAtTime(360+v*42,t,.05);
+}
+
+/* ---------- drawing helpers ---------- */
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function circ(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU)}
+function txt(c,s,x,y,sz,col,wt){c.save();c.translate(x,y);c.rotate(-ROT);c.fillStyle=col;c.font=(wt||700)+' '+sz+'px "Exo 2",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,.5);c.restore()}
+function rad(c,x,y,r0,r1,stops){const g=c.createRadialGradient(x,y,r0,x,y,r1);stops.forEach((s,k)=>g.addColorStop(s[0],s[1]));c.fillStyle=g;circ(c,x,y,r1);c.fill()}
+
+const BODY={
+ battery(c,e){
+  const hot=Math.min(1,(e.heat||0)/3),live=Math.abs(e.I)>3e-4;
+  c.fillStyle='#c8d4e6';rr(c,-31,-7,8,14,2);c.fill();
+  rr(c,-25,-15,50,30,7);const g=c.createLinearGradient(0,-15,0,15);g.addColorStop(0,'#2c4474');g.addColorStop(.45,'#16264a');g.addColorStop(1,'#0a1328');c.fillStyle=g;c.fill();
+  c.save();c.clip();c.fillStyle='#c8364c';c.fillRect(-25,-15,11,30);c.fillStyle='rgba(255,255,255,.17)';c.fillRect(-25,-15,50,6);c.restore();
+  rr(c,-25,-15,50,30,7);c.strokeStyle='rgba(130,200,255,.75)';c.lineWidth=1.5;c.stroke();
+  for(let k=0;k<3;k++){c.fillStyle=hot>.05?'rgb(255,'+((200-150*hot)|0)+','+((90-80*hot)|0)+')':live?'#5dffc0':'#2a9e78';rr(c,-9+k*8,-6,5.5,12,1.5);c.fill()}
+  txt(c,'+',-19.5,0,17,'#fff');txt(c,'−',19,0,17,'#cfe2ff');
+ },
+ lamp(c,e){
+  const g=e.br?0:Math.min(1.6,Math.sqrt(Math.max(0,e.b||0))),brk=e.br==='burnt';
+  c.fillStyle='#8a97ad';rr(c,-25,-6,9,12,2);c.fill();rr(c,16,-6,9,12,2);c.fill();
+  c.fillStyle='#5d6a80';c.fillRect(-22,-6,1.5,12);c.fillRect(20,-6,1.5,12);
+  circ(c,0,0,17);const gr=c.createRadialGradient(-5,-6,1,0,0,18);
+  if(g>.08){const a=Math.min(1,g);gr.addColorStop(0,'#fffdf0');gr.addColorStop(.55,'rgba(255,'+((205+30*a)|0)+','+((110+40*a)|0)+','+(.55+.45*a)+')');gr.addColorStop(1,'rgba(255,160,60,'+(.45+.3*a)+')')}
+  else{gr.addColorStop(0,brk?'rgba(90,90,90,.4)':'rgba(210,230,255,.32)');gr.addColorStop(1,brk?'rgba(20,20,24,.8)':'rgba(30,50,90,.6)')}
+  c.fillStyle=gr;c.fill();c.strokeStyle=brk?'rgba(110,110,110,.8)':'rgba(200,230,255,.65)';c.lineWidth=1.5;c.stroke();
+  c.strokeStyle=g>.08?'#fff':brk?'#4a4a4a':'#a08f6c';c.lineWidth=1.6;c.beginPath();c.moveTo(-16,0);c.lineTo(-9,0);
+  for(let k=1;k<=8;k++){const x=-9+k*18/8,y=k===8?0:(k%2?-4:4);if(brk&&k===4){c.stroke();c.beginPath();c.moveTo(x+3,y)}else c.lineTo(x,y)}
+  c.lineTo(16,0);c.stroke();
+  c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=1.5;c.beginPath();c.arc(0,0,13,PI*1.1,PI*1.45);c.stroke();
+ },
+ led(c,e){
+  const C=LEDC[e.c||0],on=!e.br&&(e.b||0)>.025,g=Math.min(1,e.b||0);
+  circ(c,0,0,13);c.fillStyle=e.br==='burnt'?'#1d1d22':C.dk;c.fill();c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1.2;c.stroke();
+  c.save();c.beginPath();c.rect(-14,-14,24,28);c.clip();circ(c,0,0,10.5);
+  const gr=c.createRadialGradient(-3,-3,1,0,0,11);
+  if(e.br==='burnt'){gr.addColorStop(0,'#3a3a40');gr.addColorStop(1,'#141418')}
+  else if(on){gr.addColorStop(0,'#fff');gr.addColorStop(.35+.3*(1-g),C.col);gr.addColorStop(1,C.col)}
+  else{gr.addColorStop(0,'rgba(255,255,255,.35)');gr.addColorStop(.4,C.col+'88');gr.addColorStop(1,C.dk)}
+  c.fillStyle=gr;c.fill();c.restore();
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1.2;c.beginPath();c.moveTo(10,-7);c.lineTo(10,7);c.stroke();
+  txt(c,'+',-25,-14,15,'#ffb3c0');
+ },
+ resistor(c,e){
+  const P=Math.abs(e.V*e.I),hot=Math.min(1,Math.max(0,(P-1)/2));
+  rr(c,-22,-9,44,18,8);const g=c.createLinearGradient(0,-9,0,9);g.addColorStop(0,'#f1dfb8');g.addColorStop(.5,'#d8bf8e');g.addColorStop(1,'#a88b5a');c.fillStyle=g;c.fill();
+  c.save();c.clip();const B=BAND[e.r]||BAND[100];[-13,-6,1].forEach((x,k)=>{c.fillStyle=B[k];c.fillRect(x,-9,4,18)});c.fillStyle='#d4af37';c.fillRect(11,-9,3,18);
+  if(hot>0&&!e.br){c.fillStyle='rgba(255,90,30,'+(.55*hot)+')';c.fillRect(-22,-9,44,18)}c.restore();
+  rr(c,-22,-9,44,18,8);c.strokeStyle='rgba(60,40,20,.6)';c.lineWidth=1;c.stroke();
+ },
+ switch(c,e){
+  rr(c,-27,-13,54,26,6);c.fillStyle='#101a33';c.fill();c.strokeStyle='#3d5f93';c.lineWidth=1.5;c.stroke();
+  c.fillStyle='#c9d3e3';circ(c,-18,0,4.5);c.fill();circ(c,18,0,4.5);c.fill();
+  const a=e.on?0:-.55,ex=-18+36*Math.cos(a),ey=36*Math.sin(a);
+  c.strokeStyle='#e3eaf5';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(-18,0);c.lineTo(ex,ey);c.stroke();
+  c.fillStyle=e.on?'#3dffb0':'#ff4d6d';circ(c,ex,ey,4.8);c.fill();
+ },
+ reed(c,e){
+  rr(c,-27,-10,54,20,10);c.fillStyle='rgba(150,205,255,.13)';c.fill();c.strokeStyle='rgba(170,215,255,.6)';c.lineWidth=1.4;c.stroke();
+  c.strokeStyle='#e8c862';c.lineWidth=2.6;c.lineCap='round';c.beginPath();
+  if(e.on){c.moveTo(-27,0);c.lineTo(5,-1.3);c.moveTo(27,0);c.lineTo(-5,1.3)}else{c.moveTo(-27,0);c.lineTo(3,-4.8);c.moveTo(27,0);c.lineTo(-3,4.8)}
+  c.stroke();
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1.2;c.beginPath();c.moveTo(-18,-6);c.lineTo(14,-6);c.stroke();
+ },
+ coil(c,e){
+  const on=!e.br&&Math.abs(e.I)>.02,s=e.I>=0?1:-1;
+  rr(c,-30,-6,60,12,2);const g=c.createLinearGradient(0,-6,0,6);g.addColorStop(0,'#b5bdcc');g.addColorStop(1,'#596173');c.fillStyle=g;c.fill();
+  if(on){c.fillStyle='#ff3b55';c.fillRect(s>0?23:-30,-6,7,12);c.fillStyle='#2f7bff';c.fillRect(s>0?-30:23,-6,7,12)}
+  for(let k=0;k<9;k++){const x=-19+k*4.75;c.strokeStyle='#a85a22';c.lineWidth=3.4;c.beginPath();c.moveTo(x-1.6,-14);c.lineTo(x+1.6,14);c.stroke();c.strokeStyle=on?'#ffc07a':'#e39a55';c.lineWidth=1.1;c.beginPath();c.moveTo(x-2,-12);c.lineTo(x+.6,12);c.stroke()}
+  if(on){txt(c,'N',s*27,-18,15,'#ff6b80');txt(c,'S',-s*27,-18,15,'#7fb6ff')}
+ },
+ fan(c,e){
+  const w=e.w||0,fast=Math.abs(w)>14;
+  rr(c,-22,-22,44,44,9);c.fillStyle='#0e1830';c.fill();c.strokeStyle='#4c79b6';c.lineWidth=1.5;c.stroke();
+  c.fillStyle='#6f89b0';for(const p of [[-16,-16],[16,-16],[-16,16],[16,16]]){circ(c,p[0],p[1],1.8);c.fill()}
+  circ(c,0,0,18.5);c.strokeStyle='rgba(120,180,255,.45)';c.lineWidth=1.2;c.stroke();
+  c.save();c.rotate(e.ang||0);c.globalAlpha=fast?.5:1;c.fillStyle='#93d6ff';
+  for(let k=0;k<5;k++){c.rotate(TAU/5);c.beginPath();c.moveTo(2,0);c.quadraticCurveTo(10,-8,17,-3);c.quadraticCurveTo(12,3,2,2);c.closePath();c.fill()}
+  c.restore();
+  if(fast){circ(c,0,0,17);c.fillStyle='rgba(147,214,255,.16)';c.fill()}
+  circ(c,0,0,4.5);c.fillStyle='#e7eef8';c.fill();
+  if(Math.abs(w)>2){const d=w>0?1:-1,a0=-PI*.8,a1=-PI*.2;c.strokeStyle='rgba(95,227,255,.85)';c.lineWidth=2;c.beginPath();c.arc(0,0,28,a0,a1);c.stroke();
+   const ae=d>0?a1:a0,ax=28*Math.cos(ae),ay=28*Math.sin(ae),tx=-Math.sin(ae)*d,ty=Math.cos(ae)*d,nx=Math.cos(ae),ny=Math.sin(ae);
+   c.fillStyle='rgba(95,227,255,.95)';c.beginPath();c.moveTo(ax+tx*7,ay+ty*7);c.lineTo(ax+nx*4,ay+ny*4);c.lineTo(ax-nx*4,ay-ny*4);c.closePath();c.fill()}
+ },
+ buzzer(c,e){
+  if(e.act){const j=(Math.random()-.5)*1.4;c.translate(j,j*.6)}
+  circ(c,0,0,17);const g=c.createRadialGradient(-5,-6,2,0,0,18);g.addColorStop(0,'#4a505e');g.addColorStop(1,'#111318');c.fillStyle=g;c.fill();c.strokeStyle='#76809a';c.lineWidth=1.5;c.stroke();
+  circ(c,0,0,10);c.strokeStyle='#2a2f3a';c.lineWidth=2;c.stroke();circ(c,0,0,3.5);c.fillStyle='#000';c.fill();
+ },
+ laser(c,e){
+  const rc=(e.rc||0)*5,ok=e.act;
+  c.beginPath();c.moveTo(-25,13);c.lineTo(25,13);c.lineTo(17,-1);c.lineTo(-17,-1);c.closePath();c.fillStyle='#18223f';c.fill();c.strokeStyle='#5a80bc';c.lineWidth=1.5;c.stroke();
+  rr(c,-3.5,-34+rc,7,26,2);c.fillStyle='#9fb3d3';c.fill();rr(c,-5,-36+rc,10,5,1.5);c.fillStyle='#d6dfee';c.fill();
+  circ(c,0,-3,11);const g=c.createRadialGradient(-3,-7,1,0,-3,12);g.addColorStop(0,'#5a77b0');g.addColorStop(1,'#17213d');c.fillStyle=g;c.fill();c.strokeStyle='#7aa0dc';c.lineWidth=1.3;c.stroke();
+  circ(c,0,-3,4);c.fillStyle=ok?'#ff3355':'#4a1f2a';c.fill();
+  circ(c,19,6,3);c.fillStyle=ok?'#3dffb0':Math.abs(e.V)>.5?'#ffcf3d':'#33415f';c.fill();
+ },
+ fuse(c,e){
+  rr(c,-20,-8,40,16,8);c.fillStyle=e.br?'rgba(60,45,35,.6)':'rgba(160,210,255,.14)';c.fill();c.strokeStyle='rgba(170,215,255,.55)';c.lineWidth=1.3;c.stroke();
+  c.strokeStyle='#e8e8e8';c.lineWidth=1.3;c.beginPath();
+  if(e.br==='burnt'){c.moveTo(-17,0);c.lineTo(-6,1);c.moveTo(17,0);c.lineTo(7,-1);c.stroke();c.fillStyle='#d9d0c0';circ(c,-6,1,1.8);c.fill();circ(c,7,-1,1.8);c.fill()}
+  else{c.moveTo(-17,0);for(let x=-14;x<=17;x+=3.5)c.lineTo(x,Math.sin(x*.6)*1.5);c.stroke()}
+  c.fillStyle='#c7d0de';rr(c,-27,-9,8,18,2);c.fill();rr(c,19,-9,8,18,2);c.fill();
+ },
+ gen(c,e){
+  const r=e.rot||0,kx=28*Math.cos(r),ky=28*Math.sin(r);
+  c.strokeStyle='#8aa0c4';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.lineTo(kx,ky);c.stroke();
+  c.fillStyle='#ffcf3d';circ(c,kx,ky,5);c.fill();
+  circ(c,0,0,21);c.fillStyle='#0f1931';c.fill();c.strokeStyle='#5a8ad0';c.lineWidth=2.2;c.stroke();
+  c.setLineDash([3,2]);circ(c,0,0,16.5);c.strokeStyle='#c87a35';c.lineWidth=4;c.stroke();c.setLineDash([]);
+  c.save();c.rotate(r);c.fillStyle='#2f7bff';c.fillRect(-11,-4,11,8);c.fillStyle='#ff3b55';c.fillRect(0,-4,11,8);c.restore();
+  circ(c,0,0,2.4);c.fillStyle='#e0e6f0';c.fill();
+  txt(c,'+',-29,-15,15,'#ffb3c0');
+ }
+};
+const GLOW={
+ lamp(c,e){let g=Math.sqrt(Math.max(0,e.b||0));if(g<.08)return;if(e.b>2)g*=.85+Math.random()*.3;const R=22+48*Math.min(1.4,g);
+  rad(c,0,0,4,R,[[0,'rgba(255,225,150,'+Math.min(.9,.6*g)+')'],[.4,'rgba(255,190,90,'+Math.min(.5,.3*g)+')'],[1,'rgba(255,160,60,0)']])},
+ led(c,e){const b=e.b||0;if(b<.025)return;const C=LEDC[e.c||0],g=Math.min(1.4,b);c.globalAlpha=Math.min(.9,.35+.45*g);rad(c,0,0,2,14+34*g,[[0,C.col],[1,C.col+'00']]);c.globalAlpha=1},
+ battery(c,e){const h=Math.min(1,(e.heat||0)/3);if(h<.02)return;rad(c,0,0,4,42,[[0,'rgba(255,80,40,'+(.75*h)+')'],[1,'rgba(255,60,30,0)']])},
+ resistor(c,e){const P=Math.abs(e.V*e.I);if(P<1)return;const h=Math.min(1,(P-1)/2);rad(c,0,0,3,30,[[0,'rgba(255,120,40,'+(.5*h)+')'],[1,'rgba(255,90,30,0)']])},
+ coil(c,e){const a=Math.abs(e.I);if(a<.02)return;const g=Math.min(1,a/.5);rad(c,0,0,4,40,[[0,'rgba(255,160,80,'+(.3*g)+')'],[1,'rgba(255,140,60,0)']])},
+ laser(c,e){if(!e.act)return;const rc=(e.rc||0)*5;rad(c,0,-36+rc,1,8+14*(e.rc||0),[[0,'rgba(255,90,110,.95)'],[1,'rgba(255,40,80,0)']])},
+ reed(c,e){if(!e.on)return;rad(c,0,0,1,12,[[0,'rgba(255,220,120,.8)'],[1,'rgba(255,200,80,0)']])},
+ switch(c,e){if(!e.on||Math.abs(e.I)<3e-4)return;rad(c,18,0,1,10,[[0,'rgba(61,255,176,.8)'],[1,'rgba(61,255,176,0)']])},
+ buzzer(c,e){if(!e.act)return;c.lineWidth=2;for(let k=0;k<3;k++){const r=20+((T*45+k*9)%27),a=1-(r-20)/27;c.strokeStyle='rgba(95,227,255,'+(.8*a)+')';c.beginPath();c.arc(0,0,r,-PI*.78,-PI*.22);c.stroke();c.beginPath();c.arc(0,0,r,PI*.22,PI*.78);c.stroke()}},
+ gen(c,e){if((e.spin||0)<.3)return;c.strokeStyle='rgba(140,210,255,'+(.5+.4*Math.random())+')';c.lineWidth=1.6;for(let k=0;k<2;k++){const a=Math.random()*TAU;let r=21;c.beginPath();c.moveTo(r*Math.cos(a),r*Math.sin(a));for(let s=0;s<3;s++){r+=3;const b=a+(Math.random()-.5)*.5;c.lineTo(r*Math.cos(b),r*Math.sin(b))}c.stroke()}}
+};
+const LOOSE={
+ magnet(c,o){
+  c.rotate(o.a);ROT=o.a;
+  c.fillStyle='rgba(0,0,0,.35)';rr(c,-27,-7,60,22,5);c.fill();
+  rr(c,-30,-11,60,22,4);c.save();c.clip();c.fillStyle='#2f6dff';c.fillRect(-30,-11,30,22);c.fillStyle='#ff3b55';c.fillRect(0,-11,30,22);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(-30,-11,60,6);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-30,6,60,5);c.restore();
+  rr(c,-30,-11,60,22,4);c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1.3;c.stroke();
+  txt(c,'S',-15,0,16,'#fff');txt(c,'N',15,0,16,'#fff');ROT=0;
+ },
+ compass(c,o){
+  circ(c,3,5,22);c.fillStyle='rgba(0,0,0,.35)';c.fill();
+  circ(c,0,0,22);const g=c.createRadialGradient(-6,-8,2,0,0,22);g.addColorStop(0,'#24345c');g.addColorStop(1,'#0a1124');c.fillStyle=g;c.fill();c.strokeStyle='#b6cbec';c.lineWidth=2.5;c.stroke();
+  c.strokeStyle='rgba(182,203,236,.6)';c.lineWidth=1.3;c.beginPath();for(let k=0;k<8;k++){const a=k*TAU/8;c.moveTo(17*Math.cos(a),17*Math.sin(a));c.lineTo(20*Math.cos(a),20*Math.sin(a))}c.stroke();
+  c.fillStyle='#b6cbec';c.font='700 11px "Exo 2",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('N',0,-12.5);
+  c.save();c.rotate(o.a);c.fillStyle='#ff3b55';c.beginPath();c.moveTo(0,-3.8);c.lineTo(18,0);c.lineTo(0,3.8);c.fill();c.fillStyle='#e8eef8';c.beginPath();c.moveTo(0,-3.8);c.lineTo(-18,0);c.lineTo(0,3.8);c.fill();c.restore();
+  circ(c,0,0,2.6);c.fillStyle='#ffcf3d';c.fill();
+ }
+};
+const TICON={
+ hand(c){c.fillStyle='#e8f2ff';c.beginPath();c.moveTo(-10,-22);c.lineTo(15,3);c.lineTo(4,4);c.lineTo(11,18);c.lineTo(4,22);c.lineTo(-3,8);c.lineTo(-10,15);c.closePath();c.fill();c.strokeStyle='#5fe3ff';c.lineWidth=1.5;c.stroke()},
+ wire(c){c.strokeStyle='#5fe3ff';c.lineWidth=5;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(-22,14);c.lineTo(-22,-12);c.lineTo(22,-12);c.lineTo(22,14);c.stroke();c.fillStyle='#e8fbff';for(const p of [[-22,14],[-22,-12],[22,-12],[22,14]]){circ(c,p[0],p[1],4.5);c.fill()}},
+ cut(c){c.lineCap='round';c.strokeStyle='rgba(255,61,110,.35)';c.lineWidth=12;c.beginPath();c.moveTo(-10,10);c.lineTo(20,-20);c.stroke();c.strokeStyle='#ff3d6e';c.lineWidth=5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1.8;c.stroke();c.strokeStyle='#8a98b3';c.lineWidth=8;c.beginPath();c.moveTo(-11,11);c.lineTo(-22,22);c.stroke();c.strokeStyle='#cfd8e8';c.lineWidth=2;c.beginPath();c.moveTo(-14,8);c.lineTo(-8,14);c.stroke()},
+ repair(c){c.save();c.rotate(-PI/4);c.fillStyle='#c9d3e3';rr(c,-4.5,-6,9,32,3);c.fill();circ(c,0,-14,11);c.fill();c.fillStyle='#0e1a38';rr(c,-4.5,-28,9,13,1);c.fill();c.restore();c.fillStyle='#3dffb0';circ(c,16,14,4);c.fill()},
+ erase(c){c.save();c.rotate(-.5);c.fillStyle='#ff6b8a';rr(c,-18,-11,20,22,3);c.fill();c.fillStyle='#e8f2ff';rr(c,2,-11,16,22,3);c.fill();c.restore();c.strokeStyle='rgba(232,242,255,.5)';c.lineWidth=2;c.beginPath();c.moveTo(-20,20);c.lineTo(18,20);c.stroke()}
+};
+function demo(t){return{type:t,I:.4,V:4,b:.8,on:true,on2:true,r:100,c:0,ang:.4,w:0,rot:.7,spin:0,act:false,heat:0,br:null,rc:0,go:false,f:false,a:t==='compass'?-PI/2-.7:-.45}}
+function icon(cn,id,el){
+ const c=cn.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cn.width,cn.height);if(!id)return;
+ const s=cn.width/88;c.setTransform(s,0,0,s,cn.width/2,cn.height/2);ROT=0;
+ if(TICON[id]){TICON[id](c);return}
+ const d=el||demo(id);
+ if(DEF[id].lo){LOOSE[id](c,d);return}
+ c.strokeStyle='#4a6d99';c.lineWidth=4;c.beginPath();c.moveTo(-40,0);c.lineTo(40,0);c.stroke();
+ if(d.br==='cut')drawSplit(c,d);else BODY[id](c,d);
+ if(d.br==='burnt')soot(c);
+ if(GLOW[id]&&!d.br){c.globalCompositeOperation='lighter';GLOW[id](c,d);c.globalCompositeOperation='source-over'}
+}
+function soot(c){rad(c,0,0,3,28,[[0,'rgba(10,8,8,.82)'],[1,'rgba(10,8,8,0)']]);c.strokeStyle='rgba(255,120,60,.6)';c.lineWidth=1.2;c.beginPath();c.moveTo(-8,-6);c.lineTo(-2,0);c.lineTo(-6,5);c.moveTo(4,-8);c.lineTo(1,-1);c.lineTo(7,4);c.stroke()}
+function drawSplit(c,e){
+ for(const s of [-1,1]){c.save();c.beginPath();c.rect(s<0?-60:0,-60,60,120);c.clip();c.translate(s*5,0);BODY[e.type](c,e);c.restore()}
+ c.strokeStyle='#ff7a3d';c.lineWidth=2;
+ for(const s of [-1,1]){c.beginPath();for(let k=0;k<=6;k++){const y=-20+k*40/6,x=s*5+(k%2?s*1.8:-s*.4);if(k)c.lineTo(x,y);else c.moveTo(x,y)}c.stroke()}
+}
+
+/* ---------- static board background ---------- */
+function panelPath(c){const k=26,x0=8,y0=8,x1=W-8,y1=H-8;c.beginPath();c.moveTo(x0+k,y0);c.lineTo(x1-k,y0);c.lineTo(x1,y0+k);c.lineTo(x1,y1-k);c.lineTo(x1-k,y1);c.lineTo(x0+k,y1);c.lineTo(x0,y1-k);c.lineTo(x0,y0+k);c.closePath()}
+function mkBg(){
+ const b=document.createElement('canvas');b.width=Math.max(1,Math.round(W*scale*dpr));b.height=Math.max(1,Math.round(H*scale*dpr));
+ const c=b.getContext('2d');c.setTransform(scale*dpr,0,0,scale*dpr,0,0);
+ panelPath(c);const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0d1c45');g.addColorStop(1,'#060d24');c.fillStyle=g;c.fill();
+ c.save();panelPath(c);c.clip();
+ const rg=c.createRadialGradient(W*.5,H*.42,40,W*.5,H*.5,W*.7);rg.addColorStop(0,'rgba(70,150,255,.14)');rg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
+ c.strokeStyle='rgba(95,227,255,.045)';c.lineWidth=1;c.beginPath();for(let x=M%20;x<W;x+=20){c.moveTo(x,0);c.lineTo(x,H)}for(let y=M%20;y<H;y+=20){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
+ c.strokeStyle='rgba(95,227,255,.12)';c.beginPath();for(let i=0;i<=COLS;i++){c.moveTo(wx(i),wy(0));c.lineTo(wx(i),wy(ROWS))}for(let j=0;j<=ROWS;j++){c.moveTo(wx(0),wy(j));c.lineTo(wx(COLS),wy(j))}c.stroke();
+ c.fillStyle='rgba(160,225,255,.45)';for(let i=0;i<=COLS;i++)for(let j=0;j<=ROWS;j++){circ(c,wx(i),wy(j),2.2);c.fill()}
+ c.restore();
+ panelPath(c);c.strokeStyle='rgba(95,227,255,.5)';c.lineWidth=2;c.stroke();
+ c.strokeStyle='#5fe3ff';c.lineWidth=4;c.lineCap='round';c.beginPath();
+ c.moveTo(8,60);c.lineTo(8,34);c.lineTo(34,8);c.lineTo(60,8);c.moveTo(W-60,8);c.lineTo(W-34,8);c.lineTo(W-8,34);c.lineTo(W-8,60);
+ c.moveTo(W-8,H-60);c.lineTo(W-8,H-34);c.lineTo(W-34,H-8);c.lineTo(W-60,H-8);c.moveTo(60,H-8);c.lineTo(34,H-8);c.lineTo(8,H-34);c.lineTo(8,H-60);c.stroke();
+ c.fillStyle='rgba(160,205,255,.5)';c.font='600 13px "Exo 2",sans-serif';c.textAlign='right';c.textBaseline='middle';c.fillText('Kretspanel · Sektor 7',W-74,H-20);
+ c.textAlign='left';c.fillText('N ↑',74,20);
+ return b;
+}
+
+/* ---------- render ---------- */
+function drawCond(c,e){
+ const [A,B]=ends(e),ax=wx(A[0]),ay=wy(A[1]),bx=wx(B[0]),by=wy(B[1]);
+ const aI=Math.abs(e.I),live=aI>3e-4,hot=aI>2.5,isW=e.type==='wire',cut=e.br==='cut';
+ const col=hot?'#ff8a3d':live?'#5fe3ff':isW?'#4a6d99':'#3f5d86';
+ const mx=(ax+bx)/2,my=(ay+by)/2,ux=(bx-ax)/S,uy=(by-ay)/S;
+ const segs=cut?[[ax,ay,mx-ux*7,my-uy*7],[mx+ux*7,my+uy*7,bx,by]]:[[ax,ay,bx,by]];
+ const ln=()=>{c.beginPath();for(const s of segs){c.moveTo(s[0],s[1]);c.lineTo(s[2],s[3])}c.stroke()};
+ c.lineCap='round';
+ if(live){c.strokeStyle=hot?'rgba(255,120,50,.38)':'rgba(95,227,255,.17)';c.lineWidth=hot?15:11;ln()}
+ c.strokeStyle=col;c.lineWidth=isW?5:4;ln();
+ c.strokeStyle=live?'rgba(255,255,255,.45)':'rgba(170,210,255,.16)';c.lineWidth=1.3;ln();
+ if(cut){c.fillStyle='#ffb347';circ(c,mx-ux*7,my-uy*7,2.8);c.fill();circ(c,mx+ux*7,my+uy*7,2.8);c.fill()}
+ if(opt.flow&&live&&!cut){const sp=16,off=((e.ph%sp)+sp)%sp;c.fillStyle=hot?'#ffe2b8':'#effcff';c.beginPath();for(let s=off;s<S;s+=sp){const x=ax+ux*s,y=ay+uy*s;c.moveTo(x+2.4,y);c.arc(x,y,2.4,0,TAU)}c.fill()}
+}
+function drawNodes(c){
+ const cnt=new Map();
+ for(const e of els.values()){const [A,B]=ends(e);for(const p of [A,B]){const k=nk(p);cnt.set(k,(cnt.get(k)||0)+1)}}
+ c.beginPath();for(const [k,n] of cnt){const p=k.split(',').map(Number),r=n>=3?5.5:3.8,x=wx(p[0]),y=wy(p[1]);c.moveTo(x+r,y);c.arc(x,y,r,0,TAU)}
+ c.fillStyle='#c6ecff';c.fill();
+}
+function drawEl(c,e,glow){
+ const m=midW(e),th=angW(e);c.save();c.translate(m.x,m.y);c.rotate(th);ROT=th;
+ if(glow)GLOW[e.type](c,e);
+ else{if(e.br==='cut')drawSplit(c,e);else BODY[e.type](c,e);if(e.br==='burnt')soot(c)}
+ c.restore();ROT=0;
+}
+function drawField(c){
+ const st=26;c.lineWidth=1.6;c.lineCap='round';
+ for(let y=M-14;y<=H-M+14;y+=st)for(let x=M-14;x<=W-M+14;x+=st){
+  const B=field((x-M)/S,(y-M)/S,0),m=Math.hypot(B.x,B.y);if(m<.012)continue;
+  const a=Math.min(1,Math.log10(m/.012)/2)*.75+.1,ux=B.x/m*8,uy=B.y/m*8,col='rgba(130,230,255,'+a.toFixed(2)+')';
+  c.strokeStyle=col;c.beginPath();c.moveTo(x-ux,y-uy);c.lineTo(x+ux,y+uy);c.stroke();c.fillStyle=col;circ(c,x+ux,y+uy,2);c.fill();
+ }
+}
+function hover(){
+ if(!ptr.in||ptr.down&&tool!=='hand')return{};
+ const p=ptr;
+ if(tool==='hand'||tool==='erase'||tool==='repair'){const lo=hitLoose(p);if(lo)return{lo};const el=hitEl(p);return el?{el}:{}}
+ if(tool==='wire')return{node:nearNode(p)};
+ if(DEF[tool]&&DEF[tool].lo)return{pos:p};
+ if(DEF[tool])return{edge:nearEdge(p)};
+ return{};
+}
+function outline(c,e,col,dash){
+ const m=midW(e),th=angW(e);c.save();c.translate(m.x,m.y);c.rotate(th);c.strokeStyle=col;c.lineWidth=2;c.setLineDash(dash?[6,5]:[]);c.lineDashOffset=-T*30;rr(c,-34,-25,68,50,10);c.stroke();c.restore();
+}
+function drawSel(c,hv){
+ if(sel){if(sel.lo){c.save();c.strokeStyle='#5fe3ff';c.lineWidth=2;c.setLineDash([6,5]);c.lineDashOffset=-T*30;circ(c,wx(sel.x),wy(sel.y),34);c.stroke();c.restore()}else if(els.get(sel.key)===sel)outline(c,sel,'#5fe3ff',true)}
+ const col=tool==='erase'?'rgba(255,77,109,.9)':tool==='repair'?'rgba(61,255,176,.9)':'rgba(95,227,255,.45)';
+ if(hv.el&&hv.el!==sel&&(tool!=='repair'||hv.el.br))outline(c,hv.el,col,false);
+ if(hv.lo&&hv.lo!==sel){c.strokeStyle=col;c.lineWidth=2;circ(c,wx(hv.lo.x),wy(hv.lo.y),32);c.stroke()}
+}
+function tag(c,s,x,y,col){c.font='600 14px "Exo 2",sans-serif';const w=c.measureText(s).width+16;x=Math.min(W-w-6,Math.max(6,x));y=Math.max(14,y);c.fillStyle='rgba(4,10,26,.9)';rr(c,x,y-13,w,26,8);c.fill();c.strokeStyle=col||'rgba(95,227,255,.5)';c.lineWidth=1;c.stroke();c.fillStyle='#e8f2ff';c.textAlign='left';c.textBaseline='middle';c.fillText(s,x+8,y+.5)}
+function drawGhost(c,hv){
+ if(!ptr.in)return;
+ if(hv.edge){const e=hv.edge,key=e.o+':'+e.i+':'+e.j,ex=els.get(key),g=mk(tool,e.o,e.i,e.j),m=midW(g);
+  c.save();c.globalAlpha=.55;c.translate(m.x,m.y);c.rotate(e.o==='h'?0:PI/2);ROT=e.o==='h'?0:PI/2;c.strokeStyle='#5fe3ff';c.lineWidth=4;c.beginPath();c.moveTo(-40,0);c.lineTo(40,0);c.stroke();BODY[tool](c,g);c.restore();ROT=0;
+  if(ex)tag(c,ex.type===tool?(DEF[tool].pol?'Klicka för att vända':tool==='switch'?'Klicka för att slå på/av':'Redan här'):'Byt ut '+DEF[ex.type].b,m.x+24,m.y-34)}
+ if(hv.node){c.strokeStyle='rgba(95,227,255,.9)';c.lineWidth=2;circ(c,wx(hv.node.i),wy(hv.node.j),10+Math.sin(T*6)*1.5);c.stroke()}
+ if(hv.pos){c.save();c.globalAlpha=.6;c.translate(ptr.x,ptr.y);LOOSE[tool](c,{a:tool==='compass'?-PI/2:0});c.restore();ROT=0}
+ if((hv.el||hv.lo)&&tool==='hand'&&!ptr.down){const t=hv.lo||hv.el;let s=nameOf(t);if(t.type==='switch')s+=' – klicka för att slå '+(t.on?'av':'på');else if(t.type==='gen')s+=' – klicka för att '+(t.go?'sluta veva':'veva');else if(t.type==='magnet')s+=' – dra eller klicka';tag(c,s,ptr.x+18,ptr.y-20)}
+ if(tool==='cut'){c.save();c.translate(ptr.x,ptr.y);c.lineCap='round';c.strokeStyle='rgba(255,61,110,.35)';c.lineWidth=11;c.beginPath();c.moveTo(0,0);c.lineTo(26,-26);c.stroke();c.strokeStyle='#ff3d6e';c.lineWidth=4.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1.6;c.stroke();c.strokeStyle='#8a98b3';c.lineWidth=7;c.beginPath();c.moveTo(-2,2);c.lineTo(-13,13);c.stroke();c.restore()}
+}
+function drawVals(c){
+ for(const e of els.values()){
+  if(e.type==='wire'||e.type==='switch'||e.type==='reed'||e.type==='fuse'||e.br)continue;if(Math.abs(e.I)<1e-4&&Math.abs(e.V)<.05)continue;
+  const m=midW(e),th=angW(e),px=-Math.sin(th),py=Math.cos(th),d=e.o==='h'?36:40;
+  const s=fmtV(e.V)+' · '+fmtI(e.I);c.font='600 13px "Exo 2",sans-serif';const w=c.measureText(s).width+12;
+  let x=m.x+px*d,y=m.y+py*d;if(e.o==='v'){x=m.x-w/2-24;}x=Math.min(W-w/2-4,Math.max(w/2+4,x));
+  c.fillStyle='rgba(4,10,26,.88)';rr(c,x-w/2,y-11,w,22,7);c.fill();c.strokeStyle='rgba(255,211,107,.55)';c.lineWidth=1;c.stroke();
+  c.fillStyle='#ffe3a0';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y+.5);
+ }
+}
+function drawFx(c){
+ c.globalCompositeOperation='lighter';
+ for(const p of parts){const a=1-p.m/p.l;
+  if(p.k===0){c.strokeStyle=p.col;c.globalAlpha=a;c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*.03,p.y-p.vy*.03);c.stroke()}
+  else if(p.k===2){c.strokeStyle=p.col;c.globalAlpha=a;c.lineWidth=3;circ(c,p.x,p.y,8+p.m*120);c.stroke()}}
+ c.globalAlpha=1;
+ for(const b of bolts){c.lineCap='round';c.strokeStyle='rgba(255,50,90,.5)';c.lineWidth=9;c.beginPath();c.moveTo(b.x,b.y);c.lineTo(b.x-b.vx*.035,b.y-b.vy*.035);c.stroke();c.strokeStyle='#ffd0da';c.lineWidth=2.5;c.stroke()}
+ if(trail.length>1){c.lineCap='round';c.lineJoin='round';for(let k=1;k<trail.length;k++){const a=Math.max(0,1-(T-trail[k].t)/.35);if(a<=0)continue;c.globalAlpha=a;c.strokeStyle='rgba(255,61,110,.55)';c.lineWidth=12;c.beginPath();c.moveTo(trail[k-1].x,trail[k-1].y);c.lineTo(trail[k].x,trail[k].y);c.stroke();c.strokeStyle='#fff';c.lineWidth=3;c.stroke()}c.globalAlpha=1}
+ c.globalCompositeOperation='source-over';
+ for(const p of parts)if(p.k===1){const a=1-p.m/p.l;c.fillStyle='rgba(150,158,176,'+(.38*a)+')';circ(c,p.x,p.y,p.r+p.m*14);c.fill()}
+}
+function drawWarp(c){
+ const p=1-warp;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+ for(let k=0;k<110;k++){const a=k*2.39996,rnd=(Math.sin(k*91.7)+1)/2,r1=(60+rnd*520)*(.15+p*2),r0=r1*(.55+.3*rnd);
+  c.strokeStyle=k%3?'rgba(180,240,255,'+(warp*.75)+')':'rgba(255,255,255,'+warp+')';c.lineWidth=1+rnd*2;c.beginPath();c.moveTo(W/2+Math.cos(a)*r0,H/2+Math.sin(a)*r0);c.lineTo(W/2+Math.cos(a)*r1,H/2+Math.sin(a)*r1);c.stroke()}
+ c.restore();
+}
+function render(){
+ const c=ctx;c.setTransform(dpr*scale,0,0,dpr*scale,0,0);c.clearRect(0,0,W,H);
+ if(!bg)bg=mkBg();c.drawImage(bg,0,0,W,H);
+ if(opt.field&&srcs.length)drawField(c);
+ for(const e of els.values())drawCond(c,e);
+ drawNodes(c);
+ const hv=hover();
+ for(const e of els.values())if(e.type!=='wire')drawEl(c,e,false);
+ c.globalCompositeOperation='lighter';for(const e of els.values())if(!e.br&&GLOW[e.type])drawEl(c,e,true);c.globalCompositeOperation='source-over';
+ for(const o of loose){c.save();c.translate(wx(o.x),wy(o.y));LOOSE[o.type](c,o);c.restore()}
+ drawSel(c,hv);drawFx(c);
+ if(opt.vals)drawVals(c);
+ drawGhost(c,hv);
+ if(warp>0)drawWarp(c);
+}
+
+/* ---------- particles ---------- */
+function sparks(x,y,n,col){for(let k=0;k<n;k++){const a=Math.random()*TAU,v=80+Math.random()*260;parts.push({k:0,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.25+Math.random()*.45,m:0,col})}if(parts.length>600)parts.splice(0,parts.length-600)}
+function smoke(x,y){parts.push({k:1,x:x+(Math.random()-.5)*10,y,vx:(Math.random()-.5)*12,vy:-18-Math.random()*16,l:1.4+Math.random(),m:0,r:5})}
+function ring(x,y,col){parts.push({k:2,x,y,l:.5,m:0,col})}
+
+/* ---------- simulation step ---------- */
+function burn(e,msg){
+ e.br='burnt';e.heat=0;if(e.type==='led')e.on2=false;const m=midW(e);
+ sfx.pop();sparks(m.x,m.y,26,'#ffb347');ring(m.x,m.y,'rgba(255,140,60,.9)');for(let k=0;k<5;k++)smoke(m.x,m.y);
+ say(msg,true);if(sel===e)refreshInfo();
+}
+function heat(e,cond,dt,lim,msg){if(cond){e.heat+=dt;if(e.heat>lim)burn(e,msg)}else e.heat=Math.max(0,e.heat-dt)}
+function fire(e){const m=midW(e),th=angW(e),dx=Math.sin(th),dy=-Math.cos(th);bolts.push({x:m.x+dx*38,y:m.y+dy*38,vx:dx*900,vy:dy*900});e.rc=1;if(T-lastPew>.07){sfx.pew();lastPew=T}}
+function dyn(dt){
+ for(const e of els.values()){
+  const aI=Math.abs(e.I),aV=Math.abs(e.V);
+  if(aI>3e-4)e.ph+=Math.sign(e.I)*(18+150*Math.min(1,Math.sqrt(aI/1.5)))*dt;
+  if(e.br){const m=midW(e);if(e.br==='burnt'&&Math.random()<dt*2)smoke(m.x,m.y-6);if(e.br==='cut'&&aV>.8&&Math.random()<dt*5)sparks(m.x,m.y,2,'#ffd36b');if(e.type==='fan'){e.w*=Math.max(0,1-dt*2);e.ang+=e.w*dt}e.act=false;e.b=0;continue}
+  switch(e.type){
+   case 'lamp':e.b=e.V*e.V/15/1.35;heat(e,e.b>5,dt,.8,'Glödtråden smälte! Lampan fick för hög spänning – den är gjord för 4,5 V. Laga den med skiftnyckeln.');break;
+   case 'led':e.b=e.on2?Math.max(0,e.I)/.02:0;heat(e,e.I>.12,dt,.25,'Poff! Lysdioden fick för mycket ström och brann upp. Sätt ett motstånd i serie så bromsas strömmen.');break;
+   case 'battery':if(aI>2.5){e.heat+=dt;if(e.heat>3)burn(e,'Energicellen överhettades och gick sönder! En kortslutning drar enorm ström. Laga den – och ta bort genvägen.')}else e.heat=Math.max(0,e.heat-dt*.5);break;
+   case 'fuse':heat(e,aI>1.5,dt,.08,'Pang! Säkringen löste ut. Strömmen blev större än 1,5 A, så tråden smälte med flit och skyddade resten av kretsen.');break;
+   case 'fan':{const tg=aI>.04?Math.max(-1.6,Math.min(1.6,e.I))*30:0;e.w+=(tg-e.w)*Math.min(1,dt*3);e.ang+=e.w*dt;heat(e,aI>1.6,dt,2,'Fläktmotorn överhettades och brann. För mycket ström!');break}
+   case 'coil':e.act=aI>.02;heat(e,aI>2.5,dt,2.5,'Elektromagneten blev glödhet och lindningen brann av. För mycket ström!');break;
+   case 'buzzer':e.act=aV>1;heat(e,aV>16,dt,.5,'Summern tålde inte så hög spänning.');break;
+   case 'resistor':heat(e,aI*aV>3,dt,2.5,'Motståndet blev så varmt att det brann upp! Det fick för mycket effekt.');break;
+   case 'laser':e.act=aV>=8;e.rc=Math.max(0,e.rc-dt*6);if(e.act){e.cd-=dt;if(e.cd<=0){e.cd=Math.max(.2,.6-(aV-8)*.045);fire(e)}}heat(e,aV>16.5,dt,.6,'Lasertornet överhettades – det klarar högst 16 V!');break;
+  }
+ }
+ for(const o of loose)if(o.type==='compass'){const B=field(o.x,o.y,0);B.y-=.02;const tg=Math.atan2(B.y,B.x),m=Math.hypot(B.x,B.y),k=60*Math.min(1,m/.02);o.w+=(k*Math.sin(ad(tg,o.a))-6*o.w)*dt;o.a+=o.w*dt}
+ for(const p of parts){p.m+=dt;if(p.k===0){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=200*dt;p.vx*=.985}else if(p.k===1){p.x+=p.vx*dt;p.y+=p.vy*dt}}
+ parts=parts.filter(p=>p.m<p.l);
+ for(const b of bolts){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<18||b.x>W-18||b.y<18||b.y>H-18){b.dead=1;sparks(Math.max(18,Math.min(W-18,b.x)),Math.max(18,Math.min(H-18,b.y)),6,'#ff6b8a')}}
+ bolts=bolts.filter(b=>!b.dead);
+ trail=trail.filter(t=>T-t.t<.35);
+ if(warp>0)warp=Math.max(0,warp-dt/1.4);
+}
+function events(dt){
+ const all=[...els.values()],any=(t,f)=>all.some(e=>e.type===t&&!e.br&&f(e));
+ if(!seen.lamp&&any('lamp',litLamp)){seen.lamp=1;say('Lampan lyser! Strömmen går i en sluten slinga: ut från energicellens plus, genom lampan och tillbaka in i minus.')}
+ if(!seen.led&&any('led',l=>l.I>.002)){seen.led=1;say('Lysdioden lyser! Den släpper bara igenom ström åt ett håll, från plus till minus.')}
+ if(!seen.fan&&any('fan',f=>Math.abs(f.w)>3)){seen.fan=1;say('Fläkten snurrar! I motorn knuffar elektromagneter mot permanentmagneter. Vänd strömmen, så snurrar den åt andra hållet.')}
+ if(!seen.coil&&any('coil',c=>c.act)){seen.coil=1;say('Elektromagneten är på! Ström genom spolen skapar ett magnetfält med en nordpol (N) och en sydpol (S). Slå på Magnetfält för att se det.')}
+ if(!seen.reed&&any('reed',r=>r.on)){seen.reed=1;say('Klick! Magnetfältet drog ihop metalltungorna i reedkontakten och kretsen slöts.')}
+ if(!seen.gen&&any('gen',g=>g.spin>.5)){seen.gen=1;say('Generatorn snurrar en magnet inuti en spole. Det föränderliga magnetfältet knuffar elektronerna – det kallas induktion!')}
+ if(!seen.buzz&&any('buzzer',b=>b.act)){seen.buzz=1;say('Bzzz! I summern får strömmen en tunn platta att vibrera hundratals gånger per sekund.')}
+ if(!seen.laser&&any('laser',l=>l.act)){seen.laser=1;say('Lasertornet är laddat och skjuter! Det fick minst 8 volt.')}
+ for(const l of all){
+  if(l.br)continue;
+  if(l.type==='laser'&&!l.act&&Math.abs(l.V)>.5&&!l.lowMsg){l.lowMsg=1;say('Lasertornet får bara '+fmtV(l.V)+'. Det behöver minst 8 V – prova att seriekoppla två energiceller.')}
+  if(l.type==='led'&&l.V<-1.2&&!l.revMsg){l.revMsg=1;say('Lysdioden sitter bakvänt! Den släpper bara igenom ström åt ett håll – plus-benet ska vara mot energicellens plus. Vänd på den.',true)}
+ }
+ short=all.some(e=>e.type==='battery'&&!e.br&&Math.abs(e.I)>2.5);
+ $('warn').hidden=!short;
+ if(short){beepT-=dt;if(!shortSaid){shortSaid=true;say('Kortslutning! Strömmen tar en genväg utan något som bromsar den. Energicellen blir varm – bryt kretsen innan den överhettas!',true)}if(beepT<=0){sfx.beep();beepT=.7}}else shortSaid=false;
+ if(cutMsg>0&&--cutMsg===0){
+  const on=all.some(e=>!e.br&&(e.type==='lamp'&&litLamp(e)||e.type==='led'&&e.I>.002||e.type==='fan'&&Math.abs(e.I)>.05||e.act));
+  say(cutInfo.live?(on?'Zzzt! Du kapade '+cutInfo.n+'. Strömmen kan inte hoppa över snittet – men det som har en annan väg fungerar fortfarande.':'Zzzt! Du kapade '+cutInfo.n+'. Kretsen bröts och strömmen stannade helt.'):'Zzzt! Du kapade '+cutInfo.n+'. Laga den med skiftnyckeln.');
+ }
+}
+function step(dt){
+ T+=dt;
+ for(const e of els.values())if(e.type==='gen'){e.spin=Math.max(0,Math.min(1,e.spin+(e.go&&!e.br?dt/1.1:-dt/1.6)));e.rot+=e.spin*dt*15}
+ buildSrc();
+ for(const e of els.values())if(e.type==='reed'){if(e.br){e.on=false;continue}const m=fmag(e,0),was=e.on;e.on=was?m>.12:m>.18;if(e.on!==was)sfx.click()}
+ solve();dyn(dt);events(dt);
+ if(mode==='mis')mission();
+ audioUpd();
+ infoT-=dt;if(infoT<0){infoT=.15;readings()}
+}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render();requestAnimationFrame(loop)}
+
+/* ---------- geometry / hit tests ---------- */
+function toW(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+function nearNode(p){return{i:Math.max(0,Math.min(COLS,Math.round((p.x-M)/S))),j:Math.max(0,Math.min(ROWS,Math.round((p.y-M)/S)))}}
+function nearEdge(p){
+ const gx=(p.x-M)/S,gy=(p.y-M)/S;let best=null,bd=.38;
+ const hi=Math.floor(gx),hj=Math.round(gy),fx=gx-hi;
+ if(okEdge('h',hi,hj)&&fx>.1&&fx<.9){const d=Math.abs(gy-hj);if(d<bd){bd=d;best={o:'h',i:hi,j:hj}}}
+ const vi=Math.round(gx),vj=Math.floor(gy),fy=gy-vj;
+ if(okEdge('v',vi,vj)&&fy>.1&&fy<.9){const d=Math.abs(gx-vi);if(d<bd){bd=d;best={o:'v',i:vi,j:vj}}}
+ return best;
+}
+function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=((px-ax)*dx+(py-ay)*dy)/l;t=Math.max(.12,Math.min(.88,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+function hitEl(p){let best=null,bd=24;for(const e of els.values()){const [A,B]=ends(e),d=segD(p.x,p.y,wx(A[0]),wy(A[1]),wx(B[0]),wy(B[1]));if(d<bd){bd=d;best=e}}return best}
+function hitLoose(p){for(let k=loose.length-1;k>=0;k--){const o=loose[k],dx=p.x-wx(o.x),dy=p.y-wy(o.y);if(o.type==='compass'){if(Math.hypot(dx,dy)<26)return o}else{const lx=dx*Math.cos(o.a)+dy*Math.sin(o.a),ly=-dx*Math.sin(o.a)+dy*Math.cos(o.a);if(Math.abs(lx)<34&&Math.abs(ly)<16)return o}}return null}
+function segX(a,b,cA,cB){const r1=b.x-a.x,r2=b.y-a.y,s1=cB.x-cA.x,s2=cB.y-cA.y,den=r1*s2-r2*s1;if(Math.abs(den)<1e-9)return null;const t=((cA.x-a.x)*s2-(cA.y-a.y)*s1)/den,u=((cA.x-a.x)*r2-(cA.y-a.y)*r1)/den;return t>=0&&t<=1&&u>=.1&&u<=.9?{x:a.x+t*r1,y:a.y+t*r2}:null}
+
+/* ---------- editing ---------- */
+function ser(){return JSON.stringify({e:[...els.values()].map(e=>{const o={t:e.type,o:e.o,i:e.i,j:e.j};if(e.f)o.f=1;if(e.br)o.b=e.br;if(e.type==='resistor')o.r=e.r;if(e.type==='led')o.c=e.c;if(e.type==='switch'&&e.on)o.on=1;return o}),l:loose.map(o=>({t:o.type,x:+o.x.toFixed(3),y:+o.y.toFixed(3),a:+o.a.toFixed(3)}))})}
+function deser(s){els.clear();loose=[];sel=null;let d;try{d=JSON.parse(s)}catch(err){return}
+ for(const e of d.e||[])if(DEF[e.t]&&!DEF[e.t].lo&&okEdge(e.o,e.i,e.j))put(e.t,e.o,e.i,e.j,{f:e.f,br:e.b,r:RV.includes(e.r)?e.r:100,c:e.c>=0&&e.c<4?e.c:0,on:e.on});
+ for(const o of d.l||[])if(DEF[o.t]&&DEF[o.t].lo)addLoose(o.t,+o.x||0,+o.y||0,+o.a||0);
+ refreshInfo()}
+function addLoose(t,x,y,a){const o={type:t,x,y,a:a!=null?a:(t==='compass'?-PI/2:0),w:0,lo:1};loose.push(o);return o}
+function wirePath(pts){for(let k=1;k<pts.length;k++){let [i,j]=pts[k-1];const [ti,tj]=pts[k];while(i!==ti||j!==tj){let ni=i,nj=j;if(i!==ti)ni+=Math.sign(ti-i);else nj+=Math.sign(tj-j);const key=ni!==i?'h:'+Math.min(i,ni)+':'+j:'v:'+i+':'+Math.min(j,nj);if(!els.has(key)){const q=key.split(':');put('wire',q[0],+q[1],+q[2])}i=ni;j=nj}}}
+function loadSetup(sp){els.clear();loose=[];sel=null;parts=[];bolts=[];for(const it of sp){const t=it[0];if(t==='W')wirePath(it[1]);else if(t==='X')els.delete(it[1]+':'+it[2]+':'+it[3]);else if(DEF[t].lo)addLoose(t,it[1],it[2],it[3]);else put(t,it[1],it[2],it[3],it[4]||{})}refreshInfo()}
+function pushUndo(s){undo.push(s||ser());if(undo.length>60)undo.shift();clearTimeout(saveT);saveT=setTimeout(save,800)}
+function doUndo(){if(!undo.length){say('Det finns inget mer att ångra.');return}deser(undo.pop());sfx.erase();clearTimeout(saveT);saveT=setTimeout(save,800)}
+function remove(s){if(s.lo)loose=loose.filter(o=>o!==s);else els.delete(s.key);if(sel===s)sel=null}
+function fix(e){if(!e.br)return false;e.br=null;e.heat=0;e.revMsg=0;e.lowMsg=0;const m=midW(e);ring(m.x,m.y,'rgba(61,255,176,.9)');return true}
+function nameOf(s){if(s.type==='resistor')return 'Motstånd '+(s.r<1000?s.r+' Ω':'1 kΩ');if(s.type==='led')return 'Lysdiod ('+LEDC[s.c].n+')';return DEF[s.type].n}
+function place(t,p){
+ const e=nearEdge(p);if(!e)return;const key=e.o+':'+e.i+':'+e.j,ex=els.get(key);
+ if(ex&&ex.type===t){
+  if(DEF[t].pol){pushUndo();ex.f=!ex.f;ex.revMsg=0;ex.lowMsg=0;sfx.click();say('Du vände '+DEF[t].b+'. Nu går strömmen åt andra hållet genom den.')}
+  else if(t==='switch'){pushUndo();ex.on=!ex.on;sfx.click()}
+  sel=ex;refreshInfo();return;
+ }
+ pushUndo();const el=put(t,e.o,e.i,e.j,{});sel=el;sfx.place();const m=midW(el);ring(m.x,m.y,'rgba(95,227,255,.8)');refreshInfo();
+}
+function poke(e){if(e.type==='switch'&&!e.br){pushUndo();e.on=!e.on;sfx.click()}else if(e.type==='gen'){e.go=!e.go;sfx.click()}sel=e;refreshInfo()}
+function doCut(e,x,y){
+ if(e.br)return;if(!act.didCut){pushUndo(act.snap);act.didCut=true}
+ const live=Math.abs(e.I)>3e-4;e.br='cut';e.heat=0;if(e.type==='led')e.on2=false;
+ sparks(x,y,live?28:12,'#ffd36b');sparks(x,y,8,'#ff3d6e');sfx.cut();cutMsg=4;cutInfo={n:DEF[e.type].b,live};if(sel===e)refreshInfo();
+}
+function eraseAt(p){const lo=hitLoose(p);const el=lo?null:hitEl(p);if(!lo&&!el)return;if(!act.did){pushUndo(act.snap);act.did=true}remove(lo||el);const q=lo?{x:wx(lo.x),y:wy(lo.y)}:midW(el);sparks(q.x,q.y,8,'#5fe3ff');sfx.erase();refreshInfo()}
+function wireStep(p){const n=nearNode(p);while(n.i!==act.cur.i||n.j!==act.cur.j){const c=act.cur;let ni=c.i,nj=c.j;if(Math.abs(n.i-c.i)>=Math.abs(n.j-c.j))ni+=Math.sign(n.i-c.i);else nj+=Math.sign(n.j-c.j);const key=ni!==c.i?'h:'+Math.min(c.i,ni)+':'+c.j:'v:'+c.i+':'+Math.min(c.j,nj);if(!els.has(key)){if(!act.did){pushUndo(act.snap);act.did=true}const q=key.split(':');put('wire',q[0],+q[1],+q[2]);sfx.click()}act.cur={i:ni,j:nj};act.wd=true}}
+
+/* ---------- pointer ---------- */
+cv.addEventListener('pointerdown',ev=>{
+ ensureAudio();const p=toW(ev);ptr.down=true;ptr.sx=p.x;ptr.sy=p.y;ptr.x=p.x;ptr.y=p.y;ptr.in=true;
+ try{cv.setPointerCapture(ev.pointerId)}catch(err){}
+ act={snap:ser(),moved:false};
+ const lo=hitLoose(p);
+ if(tool==='hand'||(DEF[tool]&&DEF[tool].lo&&lo)){if(lo){act.drag=lo;act.dx=(p.x-wx(lo.x))/S;act.dy=(p.y-wy(lo.y))/S;sel=lo;refreshInfo()}else{act.el=hitEl(p);if(!act.el){sel=null;refreshInfo()}}}
+ else if(tool==='wire'){act.cur=nearNode(p)}
+ else if(tool==='cut'){trail=[{x:p.x,y:p.y,t:T}]}
+ else if(tool==='repair'){const el=hitEl(p);if(el&&el.br){pushUndo();fix(el);sfx.fix();say(DEF[el.type].b.charAt(0).toUpperCase()+DEF[el.type].b.slice(1)+' är lagad.');sel=el;refreshInfo()}}
+ else if(tool==='erase')eraseAt(p);
+ else if(DEF[tool]&&DEF[tool].lo){pushUndo();const o=addLoose(tool,(p.x-M)/S,(p.y-M)/S);sel=o;sfx.place();ring(p.x,p.y,'rgba(95,227,255,.8)');refreshInfo()}
+ else if(DEF[tool])place(tool,p);
+});
+cv.addEventListener('pointermove',ev=>{
+ const p=toW(ev);ptr.x=p.x;ptr.y=p.y;ptr.in=true;
+ if(!ptr.down||!act)return;
+ if(Math.hypot(p.x-ptr.sx,p.y-ptr.sy)>6)act.moved=true;
+ if(act.drag&&act.moved){act.drag.x=Math.max(-.3,Math.min(COLS+.3,(p.x-M)/S-act.dx));act.drag.y=Math.max(-.3,Math.min(ROWS+.3,(p.y-M)/S-act.dy))}
+ else if(tool==='wire'&&act.cur)wireStep(p);
+ else if(tool==='cut'){const q={x:p.x,y:p.y,t:T},l=trail[trail.length-1]||q;trail.push(q);for(const e of els.values()){if(e.br)continue;const [A,B]=ends(e),x=segX(l,q,{x:wx(A[0]),y:wy(A[1])},{x:wx(B[0]),y:wy(B[1])});if(x)doCut(e,x.x,x.y)}}
+ else if(tool==='erase')eraseAt(p);
+});
+function up(ev){
+ if(!ptr.down)return;ptr.down=false;const p=toW(ev);const a=act;act=null;if(!a)return;
+ if(a.drag){if(a.moved)pushUndo(a.snap);else if(a.drag.type==='magnet'){pushUndo(a.snap);a.drag.a+=PI/4;sfx.click()}refreshInfo()}
+ else if(tool==='hand'&&a.el&&!a.moved)poke(a.el);
+ else if(tool==='wire'&&!a.wd){const e=nearEdge(p);if(e){const key=e.o+':'+e.i+':'+e.j,ex=els.get(key);if(ex&&ex.type==='wire'){pushUndo(a.snap);els.delete(key);sfx.erase()}else if(!ex){pushUndo(a.snap);put('wire',e.o,e.i,e.j);sfx.click()}}}
+ else if(tool==='cut'&&!a.didCut&&!a.moved){act=a;const el=hitEl(p);if(el){const m=midW(el);doCut(el,m.x,m.y)}act=null}
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',()=>{if(!ptr.down)ptr.in=false});
+
+/* ---------- UI ---------- */
+function setTool(id){tool=id;for(const b of document.querySelectorAll('.tb'))b.setAttribute('aria-pressed',b.id==='tool-'+id);cv.style.cursor=id==='hand'?'default':id==='cut'?'none':id==='repair'||id==='erase'?'pointer':'crosshair';if(TIPS[id]&&!tipSeen[id]){tipSeen[id]=1;say(TIPS[id])}}
+function buildTools(){
+ const g=[$('g0'),$('g1'),$('g2')];
+ for(const [id,l,k,tip] of TOOLS){const b=document.createElement('button');b.className=k?'tb':'tb h';b.id='tool-'+id;b.title=tip;b.setAttribute('aria-pressed',id===tool);const cn=document.createElement('canvas');cn.width=88;cn.height=88;b.append(cn);const s=document.createElement('span');s.textContent=l;b.append(s);b.addEventListener('click',()=>{ensureAudio();setTool(id)});g[k].append(b);icon(cn,id)}
+}
+function setOpt(k,v){opt[k]=v;$({flow:'tFlow',field:'tField',vals:'tVal',snd:'tSnd'}[k]).setAttribute('aria-pressed',v);if(k==='snd'&&MG)MG.gain.value=v?.6:0}
+function dirName(a){const n=['höger','nedåt höger','nedåt','nedåt vänster','vänster','uppåt vänster','uppåt','uppåt höger'];return n[((Math.round(a/(PI/4))%8)+8)%8]}
+function status(s){
+ if(s.br==='cut')return 'Kapad';if(s.br)return s.type==='fuse'?'Utlöst':'Trasig';
+ const aI=Math.abs(s.I),aV=Math.abs(s.V);
+ switch(s.type){
+  case 'lamp':return s.b>5?'Överbelastad!':s.b>.05?'Lyser':'Släckt';
+  case 'led':return s.I>.002?'Lyser':s.V<-1?'Bakvänd – spärrar':'Släckt';
+  case 'fan':return Math.abs(s.w)>2?(s.w>0?'Snurrar medurs':'Snurrar moturs'):'Står still';
+  case 'coil':return s.act?'Magnetisk':'Ingen ström – ingen magnet';
+  case 'reed':return s.on?'Sluten':'Öppen';
+  case 'switch':return s.on?'På':'Av';
+  case 'laser':return s.act?'Skjuter!':aV>.5?'Behöver 8 V':'Ingen ström';
+  case 'buzzer':return s.act?'Tjuter':'Tyst';
+  case 'battery':return s.heat>.05?'Överhettas!':aI>3e-4?'Levererar ström':'Vilar';
+  case 'gen':return s.go?'Vevas':'Stilla';
+  case 'resistor':return aI*aV>1?'Blir varmt':aI>3e-4?'Bromsar strömmen':'Ingen ström';
+ }
+ return aI>3e-4?'Leder ström':'Ingen ström';
+}
+const btn=(a,l)=>'<button class="btn" data-a="'+a+'">'+l+'</button>';
+function refreshInfo(){
+ const s=sel,ic=$('iicon');
+ if(s&&!s.lo&&els.get(s.key)!==s)sel=null;
+ if(!sel){$('iname').textContent='Ingen komponent vald';$('idesc').textContent='Välj Peka och klicka på en komponent för att läsa om den och mäta spänning och ström.';$('iread').innerHTML='';$('iread')._h='';$('ictrl').innerHTML='';icon(ic,null);return}
+ const t=s.type,d=DEF[t];$('iname').textContent=nameOf(s);$('idesc').textContent=d.d;icon(ic,t,s);
+ let h='';
+ if(!s.lo&&d.pol)h+=btn('flip','Vänd');
+ if(t==='switch')h+=btn('tog',s.on?'Slå av':'Slå på');
+ if(t==='gen')h+=btn('crank',s.go?'Sluta veva':'Veva');
+ if(t==='magnet')h+=btn('rot','Vrid 45°');
+ if(t==='resistor')h+='<div class="opts">'+RV.map(v=>'<button class="o" data-a="r" data-v="'+v+'" aria-pressed="'+(s.r===v)+'">'+(v<1000?v+' Ω':'1 kΩ')+'</button>').join('')+'</div>';
+ if(t==='led')h+='<div class="opts">'+LEDC.map((C,k)=>'<button class="o sw" data-a="c" data-v="'+k+'" aria-pressed="'+(s.c===k)+'" style="--c:'+C.col+'">'+C.n+'</button>').join('')+'</div>';
+ if(s.br)h+=btn('fix','Laga');
+ h+=btn('del','Ta bort');
+ $('ictrl').innerHTML=h;$('iread')._h='';readings();
+}
+function readings(){
+ const s=sel,r=$('iread');if(!s)return;let rows=[];
+ if(s.lo){if(s.type==='compass'){const B=field(s.x,s.y,0),m=Math.hypot(B.x,B.y);rows=[['Magnetfält',m<.01?'Bara jordens':m<.1?'Svagt':m<.6?'Medelstarkt':'Starkt'],['Nålen pekar',dirName(s.a)]]}else rows=[['Nordpolen pekar',dirName(s.a)]]}
+ else rows=[['Spänning',fmtV(s.V)],['Ström',fmtI(s.I)],['Status',status(s)]];
+ const h=rows.map(q=>'<div><dt>'+q[0]+'</dt><dd>'+q[1]+'</dd></div>').join('');if(h!==r._h){r.innerHTML=h;r._h=h}
+ if(!s.lo&&(s.type==='fan'||s.type==='gen'||s.type==='coil'||s.type==='lamp'||s.type==='led'||s.type==='laser'))icon($('iicon'),s.type,s);
+}
+$('ictrl').addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b||!sel)return;const a=b.dataset.a,s=sel;ensureAudio();
+ if(a==='flip'){pushUndo();s.f=!s.f;s.revMsg=0;s.lowMsg=0;sfx.click()}
+ else if(a==='tog'){pushUndo();s.on=!s.on;sfx.click()}
+ else if(a==='crank'){s.go=!s.go;sfx.click()}
+ else if(a==='rot'){pushUndo();s.a+=PI/4;sfx.click()}
+ else if(a==='r'){pushUndo();s.r=+b.dataset.v;sfx.click()}
+ else if(a==='c'){pushUndo();s.c=+b.dataset.v;s.revMsg=0;sfx.click()}
+ else if(a==='fix'){pushUndo();fix(s);sfx.fix()}
+ else if(a==='del'){pushUndo();remove(s);sfx.erase()}
+ refreshInfo();
+});
+
+/* ---------- NOVA ---------- */
+let sayT=0;
+function say(t,warn){const n=$('ntxt');$('nova').classList.toggle('warn',!!warn);clearInterval(sayT);if(RM){n.textContent=t;return}let k=0;n.textContent='';sayT=setInterval(()=>{k+=2;n.textContent=t.slice(0,k);if(k>=t.length)clearInterval(sayT)},15)}
+
+/* ---------- missions ---------- */
+function UF(){const p=new Map(),f=k=>{while(p.has(k))k=p.get(k);return k};return{f,u(a,b){a=f(a);b=f(b);if(a!==b)p.set(a,b)}}}
+function anal(){
+ const all=[...els.values()],sn=UF(),cc=UF();
+ for(const e of all){if(e.br)continue;if(e.type==='wire'||e.type==='fuse'||(e.type==='switch'||e.type==='reed')&&e.on)sn.u(e._ka,e._kb);if(model(e))cc.u(e._ka,e._kb)}
+ return{by:t=>all.filter(e=>e.type===t),sn:sn.f,cc:cc.f,all};
+}
+const pair=(X,p,q)=>[X.sn(p._ka),X.sn(p._kb)].sort().join('|')===[X.sn(q._ka),X.sn(q._kb)].sort().join('|');
+function pairs(L,f){for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++)if(f(L[a],L[b]))return true;return false}
+const MIS=[
+{id:'lampa',t:'Nödbelysningen',brief:'Kadett! Strömavbrott på brygga 3 och nödlampan är släckt. Energicellen och lampan sitter på plats, men kretsen är inte sluten. Välj Ledning och dra en ledning längs den nedre raden så att strömmen kan gå hela varvet runt.',
+ steps:['Få glödlampan att lysa'],hints:['Välj verktyget Ledning och dra med musen från punkt till punkt.','Strömmen måste kunna gå från energicellens plus (+), genom lampan och tillbaka till minus (−).','Koppla ihop punkten under energicellen med punkten under lampan.'],
+ ex:'En elektrisk krets måste vara sluten – en hel slinga utan avbrott. Då kan elektronerna flyta runt och värma upp lampans glödtråd tills den lyser.',
+ setup:[['W',[[3,3],[8,3]]],['battery','v',3,3],['lamp','v',8,3]],
+ chk:X=>[X.by('lamp').some(litLamp)]},
+{id:'brytare',t:'Ljusknappen',brief:'Snyggt! Men besättningen vill kunna släcka lyset när de sover. Det finns ett glapp i den övre ledningen. Sätt en strömbrytare där – och testa den.',
+ steps:['Tänd lampan med strömbrytaren','Släck den igen'],hints:['Välj Brytare och klicka på glappet i den övre ledningen.','Välj Peka och klicka på strömbrytaren för att slå på och av.'],
+ ex:'En strömbrytare öppnar och sluter kretsen. En öppen brytare är ett glapp som strömmen inte kan hoppa över – precis som lysknappen hemma.',
+ setup:[['W',[[3,3],[8,3]]],['W',[[3,4],[8,4]]],['battery','v',3,3],['lamp','v',8,3],['X','h',5,3]],
+ chk:(X,m)=>{const L=X.by('lamp'),sw=X.by('switch');if(L.some(litLamp)&&sw.some(s=>s.on&&!s.br&&Math.abs(s.I)>.05))m.a=1;if(m.a&&L.length&&!L.some(litLamp)&&sw.some(s=>!s.on))m.b=1;return[!!m.a,!!m.b]}},
+{id:'serie',t:'Seriekoppling',brief:'Korridoren till maskinrummet behöver två lampor. Koppla dem i serie: efter varandra i samma slinga, så att strömmen måste gå genom den första lampan för att nå den andra.',
+ steps:['Två lampor i serie som båda lyser'],hints:['Placera två lampor på den övre raden och fyll resten med ledning.','Det ska bara finnas EN väg för strömmen att gå.'],
+ ex:'I en seriekoppling går samma ström genom båda lamporna, men spänningen delas mellan dem – därför lyser de svagare. Och om en lampa går sönder slocknar alla!',
+ setup:[['W',[[2,4],[9,4],[9,3]]],['battery','v',2,3]],
+ chk:X=>{const L=X.by('lamp').filter(litLamp);return[pairs(L,(p,q)=>Math.abs(Math.abs(p.I)-Math.abs(q.I))<.03*Math.abs(p.I)&&!pair(X,p,q)&&X.cc(p._ka)===X.cc(q._ka))]}},
+{id:'parallell',t:'Parallellkoppling',brief:'Lamporna i korridoren lyser för svagt. Prova att parallellkoppla i stället: ge varje lampa en egen väg mellan plus och minus.',
+ steps:['Två parallellkopplade lampor som lyser starkt'],hints:['Bygg två ”stegpinnar”: varje lampa kopplas mellan den övre och den nedre ledningen.','Den övre ledningen går till plus, den nedre till minus.'],
+ ex:'Parallellt får varje lampa hela energicellens spänning, så båda lyser starkt. Men energicellen måste leverera dubbelt så mycket ström – den tar slut snabbare.',
+ setup:[['W',[[2,3],[4,3]]],['W',[[2,4],[4,4]]],['battery','v',2,3]],
+ chk:X=>{const L=X.by('lamp').filter(l=>litLamp(l)&&l.b>.4);return[pairs(L,(p,q)=>pair(X,p,q))]}},
+{id:'sabotage',t:'Sabotage!',brief:'Larm! En spion har smugit ombord med en plasmakniv. Här är två parallellkopplade lampor. Testa vad som händer om spionen kapar den ena grenen: välj Plasmakniv och dra ett snitt över en ledning.',
+ steps:['Båda lamporna lyser','Kapa en gren – den andra lampan lyser vidare'],hints:['Välj Plasmakniv och dra ett snitt tvärs över en av lampornas lodräta ledningar.','Med Laga (skiftnyckeln) kan du reparera det du kapat.'],
+ ex:'I en parallellkoppling har varje lampa sin egen väg. Kapas en gren lyser resten vidare. Därför är lamporna i ett hus – och i ett rymdskepp – parallellkopplade. I en seriekoppling hade allt slocknat.',
+ setup:[['W',[[2,3],[2,2],[9,2]]],['W',[[2,4],[2,6],[9,6]]],['battery','v',2,3],['W',[[5,2],[5,6]]],['lamp','v',5,3],['W',[[9,2],[9,6]]],['lamp','v',9,3]],
+ chk:(X,m)=>{const L=X.by('lamp'),lit=L.filter(litLamp);if(!m.a&&pairs(lit,(p,q)=>pair(X,p,q)))m.a=1;if(m.a&&X.all.some(e=>e.br==='cut')&&lit.length&&L.some(l=>!litLamp(l)&&l.br!=='burnt'))m.b=1;return[!!m.a,!!m.b]}},
+{id:'lysdiod',t:'Skydda lysdioden',brief:'Kontrollpanelen behöver en röd varningslampa – en lysdiod. Men lysdioder är känsliga! Kopplas de direkt till energicellen blir strömmen alldeles för stor. Fyll glappet så att den lyser utan att brinna upp.',
+ steps:['Få lysdioden att lysa utan att den går sönder'],hints:['Ett motstånd bromsar strömmen. Prova 100 Ω.','Brann den? Laga den med skiftnyckeln och försök igen.','Lysdioden fungerar bara åt ett håll: plus-benet ska vara mot plus.'],
+ ex:'Lysdioden släpper bara igenom ström åt ett håll och har nästan inget eget motstånd. Ett motstånd i serie begränsar strömmen till en säker nivå, ungefär 20 milliampere.',
+ setup:[['W',[[2,3],[8,3]]],['W',[[2,4],[8,4]]],['battery','v',2,3],['led','v',8,3],['X','h',5,3]],
+ chk:(X,m)=>{const ok=X.by('led').some(l=>!l.br&&l.I>.003&&l.I<.1);if(!ok)m.t0=0;else if(!m.t0)m.t0=T;return[ok&&T-m.t0>.8]}},
+{id:'flakt',t:'Fläkten backar',brief:'Luftfiltret i hangaren har täppts igen. Fläkten måste blåsa baklänges en stund för att rensa det. Kan du få den att snurra åt båda hållen?',
+ steps:['Snurra medurs','Snurra moturs'],hints:['Strömmens riktning bestämmer åt vilket håll motorn snurrar.','Klicka på energicellen igen med verktyget Energicell – eller markera den med Peka och tryck Vänd.'],
+ ex:'I en elmotor knuffar elektromagneter mot permanentmagneter. Vänder du strömmen byter elektromagneternas poler plats – och motorn snurrar åt andra hållet.',
+ setup:[['W',[[2,3],[7,3]]],['W',[[2,4],[7,4]]],['battery','v',2,3],['fan','v',7,3]],
+ chk:(X,m)=>{for(const f of X.by('fan')){if(!f.br&&f.w>3)m.p=1;if(!f.br&&f.w<-3)m.n=1}return[!!m.p,!!m.n]}},
+{id:'laser',t:'Lasertornet',brief:'Asteroidregn rakt förut! Försvarstornet behöver minst 8 volt för att ladda sina skott, men en energicell ger bara 4,5 V. Hur får du mer spänning?',
+ steps:['Avfyra lasertornet (minst 8 V)'],hints:['Koppla två energiceller i serie – då adderas spänningarna.','Byt ut en av ledningarna mot en energicell genom att placera cellen ovanpå ledningen.','Plus ska möta minus. Får tornet nästan 0 V? Vänd den nya cellen.'],
+ ex:'Seriekopplade energiceller lägger ihop sina spänningar: 4,5 V + 4,5 V = 9 V. Det är därför många apparater har flera batterier efter varandra.',
+ setup:[['W',[[2,4],[2,2],[10,2],[10,5],[2,5]]],['battery','v',2,4],['laser','h',6,2]],
+ chk:X=>[X.by('laser').some(l=>l.act)]},
+{id:'elmagnet',t:'Elektromagneten',brief:'Navigationskompassen beter sig konstigt nära kablarna. Undersök saken! Bygg en elektromagnet i glappet under kompassen och se vad som händer med nålen.',
+ steps:['Få kompassnålen att vrida sig med en elektromagnet'],hints:['Välj Elmagnet och placera den i glappet under kompassen.','Vänd energicellen – vad händer med nålen nu?'],
+ ex:'Ström genom en spole skapar ett magnetfält – spolen blir en magnet. Vänder du strömmen byter nord- och sydpolen plats. Stänger du av strömmen försvinner magnetismen.',field:1,
+ setup:[['W',[[2,3],[9,3],[9,4],[2,4]]],['battery','v',2,3],['X','h',6,3],['compass',6.5,2]],
+ chk:()=>[loose.some(o=>{if(o.type!=='compass')return false;const B=field(o.x,o.y,2);return Math.hypot(B.x,B.y)>.03&&Math.abs(ad(o.a,-PI/2))>.6})]},
+{id:'magnetlas',t:'Magnetlåset',brief:'Vapenförrådet har ett hemligt magnetlås. Kretsen är bruten inuti en reedkontakt – ett litet glasrör med två metalltungor. Bara en magnet kan öppna den.',
+ steps:['Magneten sluter reedkontakten','Lysdioden lyser'],hints:['Välj Peka och dra permanentmagneten mot glasröret.','Klicka på magneten för att vrida den.'],
+ ex:'Magnetfältet gör metalltungorna i glasröret magnetiska, så att de dras mot varandra och sluter kretsen. Reedkontakter sitter i larm på dörrar och fönster!',field:1,
+ setup:[['W',[[2,3],[9,3],[9,4],[2,4]]],['battery','v',2,3],['resistor','h',4,3,{r:100}],['reed','h',6,3],['led','v',9,3],['magnet',6.5,6.6,0]],
+ chk:X=>{const r=X.by('reed').some(q=>q.on&&fmag(q,1)>.12);return[r,r&&X.by('led').some(l=>!l.br&&l.I>.003)]}},
+{id:'rela',t:'Reläet',brief:'Fläkten i reaktorn har en egen krets som du inte får röra – men du kan styra den på avstånd! Bygg en elektromagnet i den vänstra kretsen som stänger reedkontakten i den högra.',
+ steps:['Elektromagneten sluter reedkontakten','Fläkten snurrar'],hints:['Placera elektromagneten i glappet precis bredvid reedkontakten.','Slå på strömbrytaren i den vänstra kretsen med Peka.'],
+ ex:'Du har byggt ett relä! En ström i en krets styr en helt annan krets med hjälp av magnetism. De allra första datorerna var byggda av tusentals reläer.',field:1,
+ setup:[['W',[[1,3],[5,3],[5,4],[1,4]]],['battery','v',1,3],['switch','h',3,3,{on:0}],['X','v',5,3],['W',[[6,3],[10,3],[10,4],[6,4],[6,3]]],['reed','v',6,3],['fan','h',8,3],['battery','v',10,3]],
+ chk:X=>{const r=X.by('reed').some(q=>q.on&&fmag(q,2)>.12&&fmag(q,1)<.12);return[r,r&&X.by('fan').some(f=>!f.br&&Math.abs(f.I)>.05)]}},
+{id:'generator',t:'Generatorn',brief:'Alla energiceller är slut! Som tur är finns en vevgenerator. Koppla ihop kretsen och veva – kan du skapa din egen elektricitet?',
+ steps:['Generatorn ger ström','Lampan lyser utan energiceller'],hints:['Dra en ledning längs den nedre raden så att kretsen sluts.','Välj Peka och klicka på generatorn för att börja veva.'],
+ ex:'När magneten snurrar inuti spolen ändras magnetfältet hela tiden. Det knuffar elektronerna i tråden – induktion. Så fungerar kraftverk och vindkraftverk!',
+ setup:[['W',[[3,3],[8,3]]],['gen','v',3,3],['lamp','v',8,3]],
+ chk:X=>{const g=X.by('gen').some(q=>Math.abs(q.I)>.1)&&X.by('battery').every(b=>Math.abs(b.I)<.01);return[g,g&&X.by('lamp').some(litLamp)]}},
+{id:'larm',t:'Inbrottslarmet',brief:'Mästarprovet! Bygg ett larm till skeppets lastrum. Summern ska vara tyst så länge en snubbeltråd är hel – men tjuta så fort någon kapar tråden.',
+ steps:['Larmet är inkopplat men tyst','Snubbeltråden kapas – larmet tjuter'],hints:['Koppla en ledning bredvid summern (parallellt). Då tar strömmen genvägen och summern håller tyst.','Sätt ett motstånd eller en lampa i serie – annars blir det kortslutning!','Kapa sedan snubbeltråden med plasmakniven.'],
+ ex:'Strömmen tar helst den lättaste vägen. Så länge snubbeltråden är hel går nästan all ström genom den. När den kapas måste strömmen gå genom summern – och larmet tjuter!',
+ setup:[['battery','v',2,3],['buzzer','v',8,3]],
+ chk:(X,m)=>{const bz=X.by('buzzer').filter(b=>!b.br),bats=X.by('battery').filter(b=>!b.br&&Math.abs(b.I)>.02&&Math.abs(b.I)<2.5),cuts=X.all.filter(e=>e.br==='cut').length;
+  if(!m.a)for(const b of bz)if(!b.act&&bats.some(t=>X.cc(t._ka)===X.cc(b._ka))){m.a=1;m.c=cuts}
+  if(m.a&&cuts>m.c&&bz.some(b=>b.act))m.b=1;return[!!m.a,!!m.b]}}
+];
+const DEMO=[
+ ['W',[[1,2],[8,2]]],['W',[[1,3],[8,3]]],['battery','v',1,2],['switch','h',3,2,{on:1}],['lamp','v',6,2],['fan','v',8,2],
+ ['W',[[1,5],[6,5],[6,6],[1,6]]],['battery','v',1,5],['coil','h',4,5],['switch','h',2,6,{on:1}],['compass',4.5,4.2],
+ ['W',[[9,5],[12,5],[12,6],[9,6]]],['battery','v',9,5],['reed','h',10,5],['led','v',12,5,{c:2}],['resistor','h',10,6,{r:100}],['magnet',10.5,7.35,0],
+ ['W',[[9,1],[12,1],[12,3],[9,3]]],['battery','v',9,1],['battery','v',9,2],['laser','h',10,1],['switch','h',10,3,{on:0}]
+];
+const RANKS=['Kadett','Kadett','Kadett','Tekniker','Tekniker','Tekniker','Ingenjör','Ingenjör','Ingenjör','Chefsingenjör','Chefsingenjör','Chefsingenjör','Kretsmästare','Kretsmästare'];
+function nDone(){return MIS.filter(m=>done[m.id]).length}
+function renderList(){
+ $('mlist').innerHTML=MIS.map((m,k)=>'<button data-k="'+k+'" class="'+(done[m.id]?'d':'')+'" aria-current="'+(k===mi)+'" title="'+m.t+'">'+(k+1)+'</button>').join('');
+ $('rank').textContent='Rang: '+RANKS[nDone()]+' · '+nDone()+'/'+MIS.length;
+}
+function renderSteps(st){const m=MIS[mi];$('msteps').innerHTML=m.steps.map((s,k)=>'<li class="'+(st[k]?'ok':'')+'">'+s+'</li>').join('')}
+function loadMission(k,quiet){
+ mi=k;ms={};const m=MIS[k];loadSetup(m.setup);$('win').hidden=true;warp=0;undo=[];hintN=0;
+ $('mnum').textContent='Uppdrag '+(k+1)+' av '+MIS.length;$('mtitle').textContent=m.t;$('mbrief').textContent=m.brief;$('mhints').innerHTML='';$('hintBtn').disabled=false;$('mdone').hidden=true;
+ renderSteps(m.steps.map(()=>false));renderList();
+ if(m.field&&!opt.field)setOpt('field',true);
+ if(!quiet)say('Uppdrag '+(k+1)+': '+m.t+'. '+m.steps[m.steps.length-1]+'.');
+}
+function mission(){
+ const m=MIS[mi];if(ms.done)return;
+ const st=m.chk(anal(),ms),key=st.map(b=>b?1:0).join('');
+ if(key!==ms.key){ms.key=key;renderSteps(st)}
+ if(st.every(Boolean)){ms.done=1;complete()}
+}
+function complete(){
+ const m=MIS[mi],last=mi>=MIS.length-1;done[m.id]=1;save();sfx.win();warp=RM?0:1;
+ const w=$('win');$('wsub').textContent=m.t;w.hidden=false;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>{w.hidden=true},2700);
+ $('mexp').textContent=m.ex;$('mdone').hidden=false;$('nextBtn').textContent=last?'Till fritt bygge':'Nästa uppdrag';renderList();
+ say(nDone()===MIS.length?'Fantastiskt! Du har klarat alla uppdrag och är nu Kretsmästare. Bygg vidare i Fritt bygge!':'Uppdraget är slutfört! Läs vad som hände – sedan väntar nästa.');
+}
+function firstUndone(){const k=MIS.findIndex(m=>!done[m.id]);return k<0?0:k}
+
+/* ---------- modes & storage ---------- */
+const KEY='kretskommando-v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({done,sand:mode==='free'?ser():sandStr}))}catch(err){}}
+function loadStore(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(err){return{}}}
+function setMode(m,fromBoot){
+ if(m===mode&&!fromBoot)return;
+ if(!fromBoot){if(mode==='free'){sandStr=ser();save()}else misStr=ser()}
+ mode=m;undo=[];sel=null;$('win').hidden=true;warp=0;
+ $('mMis').setAttribute('aria-pressed',m==='mis');$('mFree').setAttribute('aria-pressed',m==='free');
+ $('mcard').hidden=m!=='mis';$('fcard').hidden=m!=='free';
+ if(m==='free'){if(sandStr)deser(sandStr);else loadSetup(DEMO);if(!fromBoot)say('Fritt bygge! Här kan du bygga vad du vill. Prova att slå på lasertornet eller dra magneten mot reedkontakten.')}
+ else if(!fromBoot){if(misStr)deser(misStr);else loadMission(mi);say('Tillbaka till uppdragen. Uppdrag '+(mi+1)+': '+MIS[mi].t+'.')}
+ refreshInfo();
+}
+
+/* ---------- wiring up controls ---------- */
+$('mMis').addEventListener('click',()=>{ensureAudio();setMode('mis')});
+$('mFree').addEventListener('click',()=>{ensureAudio();setMode('free')});
+$('tFlow').addEventListener('click',()=>setOpt('flow',!opt.flow));
+$('tField').addEventListener('click',()=>{setOpt('field',!opt.field);if(opt.field&&!srcs.length)say('Magnetfältet visas när det finns en magnet eller en elektromagnet med ström på panelen.')});
+$('tVal').addEventListener('click',()=>setOpt('vals',!opt.vals));
+$('tSnd').addEventListener('click',()=>{ensureAudio();setOpt('snd',!opt.snd)});
+$('bUndo').addEventListener('click',doUndo);
+$('bFix').addEventListener('click',()=>{const b=[...els.values()].filter(e=>e.br);if(!b.length){say('Allt är redan helt.');return}pushUndo();b.forEach(fix);ensureAudio();sfx.fix();say('Reparationsteamet har lagat allt som var trasigt eller kapat.');refreshInfo()});
+$('bClr').addEventListener('click',()=>{pushUndo();els.clear();loose=[];sel=null;refreshInfo();say('Panelen är tom. Tryck Ångra om det var ett misstag.')});
+$('hintBtn').addEventListener('click',()=>{const m=MIS[mi];if(hintN<m.hints.length){const li=document.createElement('li');li.textContent=m.hints[hintN++];$('mhints').append(li)}if(hintN>=m.hints.length)$('hintBtn').disabled=true});
+$('resetBtn').addEventListener('click',()=>{loadMission(mi,true);say('Uppdraget har startats om.')});
+$('nextBtn').addEventListener('click',()=>{ensureAudio();if(mi>=MIS.length-1){misStr=null;setMode('free')}else loadMission(mi+1)});
+$('mlist').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ensureAudio();loadMission(+b.dataset.k)});
+$('demoBtn').addEventListener('click',()=>{pushUndo();loadSetup(DEMO);say('Exempelkretsarna är tillbaka.')});
+addEventListener('keydown',ev=>{
+ if(ev.target.closest&&ev.target.closest('input,textarea,select'))return;
+ const k=ev.key.toLowerCase();
+ if((ev.ctrlKey||ev.metaKey)&&k==='z'){ev.preventDefault();doUndo();return}
+ if(ev.key==='Escape'){setTool('hand');sel=null;refreshInfo()}
+ else if((ev.key==='Delete'||ev.key==='Backspace')&&sel&&ev.target===document.body){ev.preventDefault();pushUndo();remove(sel);refreshInfo()}
+ else if(k==='r'&&sel&&!ev.ctrlKey&&!ev.metaKey){pushUndo();if(sel.lo)sel.a+=PI/4;else sel.f=!sel.f;refreshInfo()}
+});
+addEventListener('pagehide',save);
+
+/* ---------- layout ---------- */
+function resize(){
+ const r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;
+ scale=Math.max(.2,Math.min(r.width/W,r.height/H));dpr=Math.min(2,window.devicePixelRatio||1);
+ cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);bg=null;
+}
+function stars(){
+ const s=$('stars'),w=innerWidth,h=innerHeight,d=Math.min(2,window.devicePixelRatio||1);s.width=w*d;s.height=h*d;const c=s.getContext('2d');c.setTransform(d,0,0,d,0,0);
+ const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#03050d');g.addColorStop(1,'#08123a');c.fillStyle=g;c.fillRect(0,0,w,h);
+ rad(c,w*.82,h*.12,10,w*.45,[[0,'rgba(40,120,255,.16)'],[1,'rgba(40,120,255,0)']]);
+ rad(c,w*.08,h*.92,10,w*.35,[[0,'rgba(255,60,110,.09)'],[1,'rgba(255,60,110,0)']]);
+ const pr=Math.max(w,h)*.32,px=w*.96,py=h*1.08;circ(c,px,py,pr);const pg=c.createRadialGradient(px-pr*.4,py-pr*.5,pr*.1,px,py,pr);pg.addColorStop(0,'#2a5aa8');pg.addColorStop(.7,'#0d2250');pg.addColorStop(1,'#050b1e');c.fillStyle=pg;c.fill();c.strokeStyle='rgba(95,227,255,.35)';c.lineWidth=2;c.stroke();
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const n=Math.round(w*h/2200);for(let k=0;k<n;k++){const x=rnd()*w,y=rnd()*h,r=rnd()*1.3+.3,a=rnd()*.8+.2;c.fillStyle=rnd()<.12?'rgba(255,210,170,'+a+')':rnd()<.2?'rgba(170,210,255,'+a+')':'rgba(255,255,255,'+a+')';c.fillRect(x,y,r,r)}
+}
+const ro=new ResizeObserver(resize);ro.observe(wrap);
+addEventListener('resize',stars);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bg=null;document.querySelectorAll('.tb').forEach(b=>icon(b.querySelector('canvas'),b.id.slice(5)))});
+
+/* ---------- boot ---------- */
+function start(d){
+ d=d||{};const st=loadStore();done=d.done||st.done||{};sandStr=d.sand!==undefined?d.sand:(st.sand||null);
+ buildTools();stars();resize();setTool('hand');
+ if(d.board){mode=d.mode==='free'?'free':'mis';mi=Math.max(0,Math.min(MIS.length-1,d.mi|0));if(mode==='mis'){loadMission(mi,true)}setMode(mode,true);deser(d.board);if(d.ms)ms=d.ms}
+ else{mi=firstUndone();loadMission(mi,true);setMode('mis',true)}
+ renderList();refreshInfo();
+ say(nDone()?'Välkommen tillbaka, '+RANKS[nDone()].toLowerCase()+'! Uppdrag '+(mi+1)+' väntar: '+MIS[mi].t+'.':'Välkommen ombord, kadett! Jag är NOVA, skeppets dator. Lös uppdragen ett i taget – eller välj Fritt bygge och uppfinn egna kretsar.');
+ requestAnimationFrame(t=>{last=t;requestAnimationFrame(loop)});
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&typeof hot.snapshot==='function')hot.snapshot(()=>({mode,mi,board:ser(),sand:mode==='free'?ser():sandStr,done,ms:{a:ms.a,b:ms.b,p:ms.p,n:ms.n,c:ms.c}}));
+if(hot&&typeof hot.ready==='function')hot.ready(start);else start(hot&&hot.data||{});
+}
+</script>
+</body>
+</html>
